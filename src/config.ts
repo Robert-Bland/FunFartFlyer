@@ -157,12 +157,12 @@ export const BEAN_EDGE_MARGIN = 40;
  */
 export const REGULAR_BEAN_SPREAD = 0.4;
 /** Drawn size of a bean (half its width). */
-export const BEAN_RADIUS = 9;
+export const BEAN_RADIUS = 11;
 /**
  * Pickup reach. Bigger than the drawing on purpose (the opposite of obstacles):
  * grazing a bean should still count, so near misses feel lucky.
  */
-export const BEAN_PICKUP_RADIUS = 14;
+export const BEAN_PICKUP_RADIUS = 17;
 /** How long the floating "+2" / "+5" stays on screen, in seconds. */
 export const POPUP_TIME = 0.8;
 
