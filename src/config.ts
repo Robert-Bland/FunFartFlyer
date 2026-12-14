@@ -73,12 +73,12 @@ export const BODY_HITBOX_RADIUS = 0.42;
 /** Scroll speed at the start of a run, in units per second. */
 export const START_SPEED = 130;
 /** Extra speed for each point scored. */
-export const SPEED_PER_POINT = 3;
+export const SPEED_PER_POINT = 2.2;
 /**
  * Speed never goes above this, so the game stays playable. With the numbers
- * above, top speed arrives at score 50.
+ * above, top speed arrives at score 100: (350 - 130) / 2.2 = 100.
  */
-export const MAX_SPEED = 280;
+export const MAX_SPEED = 350;
 
 /** Height of the gap between toilet paper and water at the start of a run. */
 export const START_GAP = 190;

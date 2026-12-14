@@ -166,9 +166,9 @@ describe('obstacles in a run', () => {
       const state = createGame(seed);
       pressAction(state);
       pressAction(state);
-      state.score = 25; // just before spacing starts to grow
+      state.score = 38; // just before spacing starts to grow (speed ~219)
       const arrivals: number[] = [];
-      const steps = Math.round(40 / STEP_SECONDS);
+      const steps = Math.round(100 / STEP_SECONDS);
       for (let i = 0; i < steps && state.phase === 'playing'; i++) {
         const before = state.obstacles.map((o) => o.x);
         const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
@@ -181,7 +181,7 @@ describe('obstacles in a run', () => {
         });
       }
       expect(state.phase, `seed ${seed}`).toBe('playing');
-      expect(state.score).toBeGreaterThan(50); // went through the whole speed ramp
+      expect(state.score).toBeGreaterThan(100); // went through the whole speed ramp
       for (let k = 1; k < arrivals.length; k++) {
         expect(arrivals[k]! - arrivals[k - 1]!).toBeGreaterThanOrEqual(MIN_SECONDS_BETWEEN_OBSTACLES - 0.02);
       }
