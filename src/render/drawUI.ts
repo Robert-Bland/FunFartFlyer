@@ -43,7 +43,7 @@ export function drawTitleScreen(ctx: CanvasRenderingContext2D, time: number): vo
   outlinedText(ctx, 'Fun Fart', CENTER_X, 120, 52, '#ffe066');
   outlinedText(ctx, 'Flyer', CENTER_X, 175, 52, '#ffe066');
   ctx.globalAlpha = 0.55 + 0.45 * pulse(time);
-  outlinedText(ctx, 'Tap to start', CENTER_X, 400, 30);
+  outlinedText(ctx, 'Tap to start', CENTER_X, 380, 30);
   ctx.globalAlpha = 1;
 }
 
