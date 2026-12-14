@@ -218,7 +218,9 @@ purchases, auto face detection, native app builds.
   can't be found, keep the generated sounds and say so.
 - Keep the sound files small (short, compressed, mono is fine).
 - iOS: audio can't start until the first user gesture, so unlock the
-  `AudioContext` on the tap-to-start screen. The iPhone silent switch mutes web
+  `AudioContext` on the tap-to-start screen. Do the unlock in a `pointerup`,
+  `touchend` or `click` handler: iOS ignores it from `pointerdown`, which is
+  what the game uses for flaps. The iPhone silent switch mutes web
   audio. Show a small one-time hint on the start screen like "Sound off? Check
   your silent switch."
 - Mute toggle visible on the start screen and during play, remembered between
