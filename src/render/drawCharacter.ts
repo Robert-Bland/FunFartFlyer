@@ -38,17 +38,19 @@ function drawBody(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.lineWidth = 6;
   ctx.strokeStyle = '#f2c29b';
   ctx.beginPath();
-  ctx.moveTo(-r * 0.9, r * 0.85);
-  ctx.lineTo(-r * 1.55, r * 1.1);
-  ctx.moveTo(-r * 0.75, r * 1.0);
-  ctx.lineTo(-r * 1.35, r * 1.35);
+  ctx.moveTo(-r * 1.3, r * 1.05);
+  ctx.lineTo(-r * 1.95, r * 1.15);
+  ctx.moveTo(-r * 1.15, r * 1.25);
+  ctx.lineTo(-r * 1.7, r * 1.6);
   ctx.stroke();
 
   // Sneakers.
   ctx.fillStyle = '#ff5a5a';
   ctx.beginPath();
-  ctx.ellipse(-r * 1.6, r * 1.1, 5, 4, 0.3, 0, Math.PI * 2);
-  ctx.ellipse(-r * 1.4, r * 1.38, 5, 4, 0.3, 0, Math.PI * 2);
+  ctx.ellipse(-r * 2.0, r * 1.15, 6, 4.5, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-r * 1.75, r * 1.65, 6, 4.5, 0.5, 0, Math.PI * 2);
   ctx.fill();
 
   // Shorts (the important end).
@@ -56,14 +58,14 @@ function drawBody(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.strokeStyle = '#2a2a3a';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.ellipse(-r * 0.75, r * 0.78, r * 0.48, r * 0.38, 0.4, 0, Math.PI * 2);
+  ctx.ellipse(-r * 1.1, r * 1.05, r * 0.5, r * 0.4, 0.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Shirt.
   ctx.fillStyle = '#ffcc33';
   ctx.beginPath();
-  ctx.ellipse(-r * 0.35, r * 0.6, r * 0.55, r * 0.42, 0.4, 0, Math.PI * 2);
+  ctx.ellipse(-r * 0.6, r * 0.72, r * 0.6, r * 0.45, 0.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 }
