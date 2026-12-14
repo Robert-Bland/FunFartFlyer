@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   FIRST_OBSTACLE_DISTANCE,
+  GROUND_Y,
   MAX_GAP_SHIFT,
   MIN_GAP,
   OBSTACLE_SPACING,
   PLAYER_X,
   START_GAP,
+  TOILET_HEIGHT,
+  TOILET_RIM_HEIGHT,
   TOILET_WIDTH,
 } from '../config';
+import { circleHitsBox } from './collision';
 import {
   DESPAWN_X,
   SPAWN_AHEAD_X,
   gapCenterLimits,
   moveObstacles,
+  obstacleHitboxes,
   pickGapY,
   scorePassed,
   spawnObstacles,
@@ -68,6 +73,29 @@ describe('spawning', () => {
     spawnObstacles(a, START_GAP, createRandom(7));
     spawnObstacles(b, START_GAP, createRandom(7));
     expect(a.map((o) => o.gapY)).toEqual(b.map((o) => o.gapY));
+  });
+});
+
+describe('obstacle hitboxes', () => {
+  it('empty space beside the narrow tank and pedestal is not a hit', () => {
+    const o = obstacleAt(200);
+    const boxes = obstacleHitboxes(o);
+    const hits = (x: number, y: number): boolean =>
+      boxes.some((b) => circleHitsBox({ x, y, radius: 1 }, b));
+    const toiletTop = GROUND_Y - TOILET_HEIGHT;
+    // Top corner beside the tank: nothing is drawn there.
+    expect(hits(200 + TOILET_WIDTH / 2 - 3, toiletTop + 3)).toBe(false);
+    // Low down beside the pedestal: also empty.
+    expect(hits(200 + TOILET_WIDTH / 2 - 6, GROUND_Y - 5)).toBe(false);
+    // The middle of the bowl is solid.
+    expect(hits(200, GROUND_Y - TOILET_RIM_HEIGHT + 5)).toBe(true);
+  });
+
+  it('every box is inside the drawn obstacle width', () => {
+    for (const b of obstacleHitboxes(obstacleAt(200))) {
+      expect(b.left).toBeGreaterThan(200 - TOILET_WIDTH / 2);
+      expect(b.right).toBeLessThan(200 + TOILET_WIDTH / 2);
+    }
   });
 });
 

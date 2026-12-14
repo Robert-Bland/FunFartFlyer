@@ -117,18 +117,27 @@ export function scorePassed(obstacles: Obstacle[], playerRearX: number): number 
   return points;
 }
 
+/** A box centered on x, shrunk by the hitbox inset on every side except the bottom. */
+function insetBox(x: number, halfWidth: number, top: number, bottom: number): Box {
+  const inset = OBSTACLE_HITBOX_INSET;
+  return { left: x - halfWidth + inset, top: top + inset, right: x + halfWidth - inset, bottom };
+}
+
 /**
  * The hitboxes of one obstacle, each a little smaller than the drawing:
- * the hanging paper, the water column, and the toilet itself.
+ * the hanging paper, the water column, and the toilet in three parts (tank,
+ * bowl, pedestal) so empty space beside the narrow parts never counts as a hit.
+ * The sizes match the shapes in render/drawToilet.ts.
  */
 export function obstacleHitboxes(o: Obstacle): Box[] {
-  const inset = OBSTACLE_HITBOX_INSET;
   const toiletTop = GROUND_Y - TOILET_HEIGHT;
   const rimY = GROUND_Y - TOILET_RIM_HEIGHT;
   return [
     // Paper reaches far above the world so nothing can sneak over it.
-    { left: o.x - PAPER_WIDTH / 2 + inset, top: -1000, right: o.x + PAPER_WIDTH / 2 - inset, bottom: gapTop(o) - inset },
-    { left: o.x - WATER_WIDTH / 2 + inset, top: gapBottom(o) + inset, right: o.x + WATER_WIDTH / 2 - inset, bottom: rimY },
-    { left: o.x - HALF_WIDTH + inset, top: toiletTop + inset, right: o.x + HALF_WIDTH - inset, bottom: GROUND_Y },
+    insetBox(o.x, PAPER_WIDTH / 2, -1000, gapTop(o) - OBSTACLE_HITBOX_INSET),
+    insetBox(o.x, WATER_WIDTH / 2, gapBottom(o), rimY),
+    insetBox(o.x, TOILET_WIDTH * 0.36, toiletTop, toiletTop + 24), // tank
+    insetBox(o.x, HALF_WIDTH, rimY - 9, rimY + 14), // seat and the wide part of the bowl
+    insetBox(o.x, 15, rimY + 14, GROUND_Y), // narrow bottom of the bowl and pedestal
   ];
 }

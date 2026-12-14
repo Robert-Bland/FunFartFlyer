@@ -8,6 +8,7 @@ const SHADE = '#dfe8f2';
  * A toilet seen from the front, sitting on the grass with its center at x.
  * Drawn in two parts so the water column can go between them:
  * the tank (behind the water) and the bowl (in front of the water's base).
+ * If you change these shapes, update obstacleHitboxes in game/obstacles.ts.
  */
 export function drawToiletTank(ctx: CanvasRenderingContext2D, x: number): void {
   const top = GROUND_Y - TOILET_HEIGHT;
