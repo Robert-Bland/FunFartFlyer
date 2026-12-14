@@ -22,7 +22,7 @@ export class SoundPlayer {
   private bloop: AudioBuffer | null = null;
   private lastFart: number | null = null;
   /** The fart currently playing, so a new tap can cut it off instead of piling up. */
-  private currentFart: AudioBufferSourceNode | null = null;
+  private currentFart: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private muted: boolean;
   private readonly random = createRandom(randomSeed());
 
@@ -97,15 +97,41 @@ export class SoundPlayer {
     if (this.farts.length === 0) return;
     const index = pickNext(this.farts.length, this.lastFart, this.random);
     this.lastFart = index;
-    this.currentFart?.stop();
-    this.currentFart = this.playBuffer(this.farts[index] ?? null);
+    this.fadeOutCurrentFart();
+    const gain = this.context?.createGain();
+    if (!gain || !this.master) return;
+    gain.connect(this.master);
+    const source = this.playBuffer(this.farts[index] ?? null, gain);
+    this.currentFart = source ? { source, gain } : null;
   }
 
-  private playBuffer(buffer: AudioBuffer | null): AudioBufferSourceNode | null {
+  /**
+   * Stopping a sound mid-wave makes an audible click, so the old fart fades
+   * out over a few milliseconds before it stops.
+   */
+  private fadeOutCurrentFart(): void {
+    if (!this.currentFart || !this.context) return;
+    const { source, gain } = this.currentFart;
+    const now = this.context.currentTime;
+    gain.gain.setTargetAtTime(0, now, 0.004);
+    try {
+      source.stop(now + 0.03);
+    } catch {
+      // Already finished on its own: nothing to stop.
+    }
+    this.currentFart = null;
+  }
+
+  /**
+   * Plays a sound now. Sounds asked for before audio is unlocked (or while the
+   * phone has it paused) are skipped rather than saved up, so nothing blasts
+   * out in a burst later.
+   */
+  private playBuffer(buffer: AudioBuffer | null, output?: AudioNode): AudioBufferSourceNode | null {
     if (!buffer || !this.context || !this.master || this.context.state !== 'running') return null;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.master);
+    source.connect(output ?? this.master);
     source.start();
     return source;
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WORLD_WIDTH } from '../config';
 import { MUTE_BUTTON, PAUSE_BUTTON, isInside } from './buttons';
 
 describe('buttons', () => {
@@ -20,7 +21,8 @@ describe('buttons', () => {
   });
 
   it('the mute button stays clear of the score in the middle', () => {
-    expect(MUTE_BUTTON.x).toBeGreaterThan(180 + 40);
+    // The score is drawn at the center, about 40 units either side for 3 digits.
+    expect(MUTE_BUTTON.x).toBeGreaterThan(WORLD_WIDTH / 2 + 40);
   });
 
   it('a tap in the middle of the screen does not', () => {

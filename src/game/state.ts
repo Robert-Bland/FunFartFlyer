@@ -204,9 +204,12 @@ export function step(state: GameState, dt: number): void {
   state.prevScrollX = state.scrollX;
   for (const o of state.obstacles) o.prevX = o.x;
   for (const bean of state.beans) bean.prevX = bean.x;
-  for (const puff of state.puffs) {
-    puff.prevX = puff.x;
-    puff.prevY = puff.y;
+  // Puffs need the same reset while paused (updatePuffs does it otherwise).
+  if (state.phase === 'paused') {
+    for (const puff of state.puffs) {
+      puff.prevX = puff.x;
+      puff.prevY = puff.y;
+    }
   }
 
   if (state.phase === 'paused') return;
