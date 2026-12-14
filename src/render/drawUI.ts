@@ -1,5 +1,5 @@
 import { RESTART_DELAY, WORLD_HEIGHT, WORLD_WIDTH } from '../config';
-import { INVINCIBLE_BUTTON, MUTE_BUTTON, PAUSE_BUTTON } from '../ui/buttons';
+import { FACES_BUTTON, INVINCIBLE_BUTTON, MUTE_BUTTON, PAUSE_BUTTON } from '../ui/buttons';
 
 const FONT = '"Trebuchet MS", "Arial Rounded MT Bold", system-ui, sans-serif';
 const CENTER_X = WORLD_WIDTH / 2;
@@ -165,12 +165,37 @@ export function drawSilentHint(ctx: CanvasRenderingContext2D): void {
   const width = ctx.measureText(text).width + 28;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
   ctx.beginPath();
-  ctx.roundRect(CENTER_X - width / 2, 455, width, 32, 16);
+  ctx.roundRect(CENTER_X - width / 2, 505, width, 32, 16);
   ctx.fill();
   ctx.fillStyle = '#3a2a5a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, CENTER_X, 471);
+  ctx.fillText(text, CENTER_X, 521);
+}
+
+/** The title screen's "Faces" button, with who's flying written under it. */
+export function drawFacesButton(ctx: CanvasRenderingContext2D, flyerName: string): void {
+  const { x, y, width, height } = FACES_BUTTON;
+  ctx.fillStyle = '#ffe066';
+  ctx.strokeStyle = '#3a2a5a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#3a2a5a';
+  ctx.font = `bold 20px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('😀 Faces', x + width / 2, y + height / 2 + 1);
+  ctx.font = `bold 13px ${FONT}`;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#3a2a5a';
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  const label = `Flying: ${flyerName}`;
+  ctx.strokeText(label, x + width / 2, y - 12);
+  ctx.fillText(label, x + width / 2, y - 12);
 }
 
 export function drawPausedOverlay(ctx: CanvasRenderingContext2D, time: number): void {

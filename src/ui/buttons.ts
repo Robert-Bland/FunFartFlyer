@@ -15,6 +15,9 @@ export const PAUSE_BUTTON: Rect = { x: WORLD_WIDTH - 56, y: 12, width: 44, heigh
 // Far enough left that the two buttons' finger slack (6 units each) doesn't overlap.
 export const MUTE_BUTTON: Rect = { x: WORLD_WIDTH - 114, y: 12, width: 44, height: 44 };
 
+/** "Faces" button on the title screen, under "Tap to start". */
+export const FACES_BUTTON: Rect = { x: WORLD_WIDTH / 2 - 75, y: 432, width: 150, height: 46 };
+
 /** Debug-only invincibility switch, top-left. */
 export const INVINCIBLE_BUTTON: Rect = { x: 12, y: 12, width: 132, height: 32 };
 

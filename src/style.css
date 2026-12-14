@@ -26,3 +26,225 @@ body {
   /* We handle every touch ourselves, so the browser shouldn't pan or zoom. */
   touch-action: none;
 }
+
+/* ---- Face screens (regular page elements shown on top of the game) ---- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+  /* Scrolling the list shouldn't drag the page behind it. */
+  overscroll-behavior: contain;
+  background: rgba(90, 184, 240, 0.97);
+  font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  color: #3a2a5a;
+  /* Keep everything clear of the notch and home indicator. */
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.panel {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel h1,
+.panel h2 {
+  margin: 4px 0 0;
+  text-align: center;
+  color: #ffe066;
+  font-size: 34px;
+  -webkit-text-stroke: 1.5px #3a2a5a;
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 #3a2a5a;
+}
+
+.panel h2 {
+  font-size: 28px;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.face-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 8px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.face-card.selected {
+  border-color: #3a2a5a;
+  background: #fff6c8;
+}
+
+.face-card .flying {
+  position: absolute;
+  top: -10px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #ff7a59;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.face-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid #3a2a5a;
+  object-fit: cover;
+  background: white;
+}
+
+.face-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.face-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid #3a2a5a;
+  border-radius: 10px;
+  background: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.button-row {
+  display: flex;
+  gap: 10px;
+}
+
+.button-row > * {
+  flex: 1;
+}
+
+.big-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 3px solid #3a2a5a;
+  border-radius: 16px;
+  background: white;
+  font: inherit;
+  font-size: 18px;
+  font-weight: bold;
+  color: #3a2a5a;
+  text-align: center;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.big-button.primary {
+  background: #ffe066;
+}
+
+.big-button:disabled {
+  opacity: 0.5;
+}
+
+/* File inputs are hidden; their labels are the buttons. */
+.big-button input[type='file'] {
+  display: none;
+}
+
+.crop-canvas {
+  display: block;
+  margin: 0 auto;
+  border-radius: 16px;
+  /* Our own drag and pinch handling, not the browser's scrolling or zooming. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.zoom-slider {
+  width: 100%;
+  accent-color: #3a2a5a;
+}
+
+.name-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 3px solid #3a2a5a;
+  border-radius: 16px;
+  /* 16px or more stops iPhones zooming in when the box is tapped. */
+  font: inherit;
+  font-size: 20px;
+  box-sizing: border-box;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(30, 20, 60, 0.55);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 3px solid #3a2a5a;
+  border-radius: 20px;
+  background: white;
+  font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  color: #3a2a5a;
+  text-align: center;
+  font-size: 18px;
+}
+
+.dialog p {
+  margin: 0;
+}

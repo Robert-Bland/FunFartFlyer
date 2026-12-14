@@ -3,9 +3,11 @@ export interface Settings {
   muted: boolean;
   /** True once the iPhone "check your silent switch" hint has been shown. */
   silentHintShown: boolean;
+  /** Which saved face is flying, or null for the cartoon face. */
+  selectedFaceId: string | null;
 }
 
-export const DEFAULT_SETTINGS: Settings = { muted: false, silentHintShown: false };
+export const DEFAULT_SETTINGS: Settings = { muted: false, silentHintShown: false, selectedFaceId: null };
 
 const KEY = 'fun-fart-flyer.settings';
 
@@ -30,6 +32,7 @@ export function loadSettings(store: KeyValueStore): Settings {
     return {
       muted: data.muted === true,
       silentHintShown: data.silentHintShown === true,
+      selectedFaceId: typeof data.selectedFaceId === 'string' ? data.selectedFaceId : null,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

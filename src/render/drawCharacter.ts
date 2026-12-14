@@ -1,10 +1,12 @@
-import { PLAYER_RADIUS } from '../config';
+import { FACE_EYE_X, FACE_EYE_Y, FACE_MOUTH_WIDTH, FACE_MOUTH_Y, PLAYER_RADIUS } from '../config';
 
 /**
  * Draws the flyer: a little body trailing behind a big round head.
  *
  * `squeeze` goes from 1 (just farted) down to 0 (relaxed). While it's above 0
  * the face scrunches up and the head shakes a little.
+ *
+ * ace is the player's photo, or null for the built-in cartoon face.
  */
 export function drawCharacter(
   ctx: CanvasRenderingContext2D,
@@ -13,6 +15,7 @@ export function drawCharacter(
   tilt: number,
   squeeze: number,
   time: number,
+  face: CanvasImageSource | null = null,
 ): void {
   const r = PLAYER_RADIUS;
   ctx.save();
@@ -22,9 +25,136 @@ export function drawCharacter(
   ctx.rotate(tilt);
 
   drawBody(ctx, r);
-  drawHead(ctx, r);
-  drawDefaultFace(ctx, r, squeeze);
+  // Squeezing squashes the head a little, like straining.
+  ctx.scale(1 + 0.06 * squeeze, 1 - 0.06 * squeeze);
+  if (face) {
+    drawPhotoHead(ctx, r, face, squeeze);
+  } else {
+    drawHead(ctx, r);
+    drawDefaultFace(ctx, r, squeeze);
+  }
 
+  ctx.restore();
+}
+
+/**
+ * A round face for menus: the player's photo, or the cartoon face. Uses the
+ * same drawing as the game, so the menu shows exactly what will fly.
+ */
+export function drawFaceThumbnail(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  face: CanvasImageSource | null,
+): void {
+  const r = PLAYER_RADIUS;
+  const scale = size / (2 * r + 6);
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.scale(scale, scale);
+  if (face) {
+    drawPhotoHead(ctx, r, face, 0);
+  } else {
+    drawHead(ctx, r);
+    drawDefaultFace(ctx, r, 0);
+  }
+  ctx.restore();
+}
+
+/** The player's photo clipped to the round head, with squeeze stickers on top. */
+function drawPhotoHead(ctx: CanvasRenderingContext2D, r: number, face: CanvasImageSource, squeeze: number): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#ffd9b3';
+  ctx.fillRect(-r, -r, 2 * r, 2 * r);
+  ctx.drawImage(face, -r, -r, 2 * r, 2 * r);
+  ctx.restore();
+
+  ctx.strokeStyle = '#2a2a3a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (squeeze > 0) drawSqueezeStickers(ctx, r, squeeze);
+}
+
+/**
+ * Cartoon "straining" stickers drawn over a photo: angry eyebrows, scrunched
+ * eyes, gritted teeth and red cheeks. They sit where the crop guide put the
+ * eyes and mouth. Each line gets a white outline so it shows up on any photo.
+ */
+function drawSqueezeStickers(ctx: CanvasRenderingContext2D, r: number, squeeze: number): void {
+  const eyeY = FACE_EYE_Y * r;
+  const eyeX = FACE_EYE_X * r;
+  const s = r / 24; // line sizes were designed for a radius of 24
+  ctx.save();
+  // Fade out over the last part of the squeeze instead of vanishing.
+  ctx.globalAlpha = Math.min(1, squeeze * 3);
+
+  // Red cheeks.
+  ctx.fillStyle = 'rgba(255, 60, 60, 0.45)';
+  ctx.beginPath();
+  ctx.arc(-eyeX * 1.35, eyeY + r * 0.35, r * 0.17, 0, Math.PI * 2);
+  ctx.arc(eyeX * 1.35, eyeY + r * 0.35, r * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+
+  const outlined = (draw: () => void, width: number): void => {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = width + 2.5 * s;
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+    ctx.strokeStyle = '#2a2a3a';
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+  };
+
+  // Scrunched eyes: ">" on the left eye and "<" on the right.
+  const e = 4.5 * s;
+  outlined(() => {
+    ctx.moveTo(-eyeX - e, eyeY - e);
+    ctx.lineTo(-eyeX + e, eyeY);
+    ctx.lineTo(-eyeX - e, eyeY + e);
+    ctx.moveTo(eyeX + e, eyeY - e);
+    ctx.lineTo(eyeX - e, eyeY);
+    ctx.lineTo(eyeX + e, eyeY + e);
+  }, 2.2 * s);
+
+  // Eyebrows angled down toward the middle.
+  outlined(() => {
+    ctx.moveTo(-eyeX - 7 * s, eyeY - 10 * s);
+    ctx.lineTo(-eyeX + 6 * s, eyeY - 6 * s);
+    ctx.moveTo(eyeX + 7 * s, eyeY - 10 * s);
+    ctx.lineTo(eyeX - 6 * s, eyeY - 6 * s);
+  }, 2.6 * s);
+
+  // Gritted teeth.
+  const mouthW = FACE_MOUTH_WIDTH * r;
+  const mouthH = r * 0.22;
+  const mouthX = -mouthW / 2;
+  const mouthY = FACE_MOUTH_Y * r - mouthH / 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#2a2a3a';
+  ctx.lineWidth = 1.8 * s;
+  ctx.beginPath();
+  ctx.roundRect(mouthX, mouthY, mouthW, mouthH, 3 * s);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 1.1 * s;
+  ctx.beginPath();
+  ctx.moveTo(mouthX, mouthY + mouthH / 2);
+  ctx.lineTo(mouthX + mouthW, mouthY + mouthH / 2);
+  for (let i = 1; i < 4; i++) {
+    ctx.moveTo(mouthX + (mouthW * i) / 4, mouthY);
+    ctx.lineTo(mouthX + (mouthW * i) / 4, mouthY + mouthH);
+  }
+  ctx.stroke();
   ctx.restore();
 }
 

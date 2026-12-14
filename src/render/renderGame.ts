@@ -8,6 +8,7 @@ import { drawFartCloud } from './drawFartCloud';
 import { drawGround } from './drawGround';
 import { drawObstacle } from './drawObstacle';
 import {
+  drawFacesButton,
   drawGameOver,
   drawMuteButton,
   drawPauseButton,
@@ -29,6 +30,10 @@ export interface RenderOptions {
   muted: boolean;
   /** Show the iPhone "check your silent switch" hint on the title screen. */
   showSilentHint: boolean;
+  /** The player's photo face, or null for the cartoon face. */
+  face: CanvasImageSource | null;
+  /** Name of whoever is flying, shown on the title screen. */
+  flyerName: string;
 }
 
 /** Blends between two numbers. alpha 0 = a, alpha 1 = b. */
@@ -80,7 +85,7 @@ export function renderGame(
   const squeeze = Math.max(0, 1 - state.sinceFlap / FLAP_POSE_TIME);
   // The same eased tilt the hitboxes use, blended like the position.
   const tilt = lerp(state.player.prevTilt, state.player.tilt, alpha);
-  drawCharacter(ctx, PLAYER_X, playerY, tilt, squeeze, state.time);
+  drawCharacter(ctx, PLAYER_X, playerY, tilt, squeeze, state.time, options.face);
 
   for (const popup of state.popups) {
     drawPopup(ctx, popup.x, popup.y, popup.text, popup.golden, popup.age / POPUP_TIME);
@@ -89,6 +94,7 @@ export function renderGame(
   switch (state.phase) {
     case 'title':
       drawTitleScreen(ctx, state.time);
+      drawFacesButton(ctx, options.flyerName);
       if (options.showSilentHint) drawSilentHint(ctx);
       break;
     case 'ready':

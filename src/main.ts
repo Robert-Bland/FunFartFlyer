@@ -5,7 +5,11 @@ import { createGame, pause, pressAction, step } from './game/state';
 import { renderGame } from './render/renderGame';
 import { applyLayout, computeLayout, cssToWorld, readSafeAreaInsets, type Layout } from './render/screen';
 import { loadSettings, saveSettings } from './storage/settings';
-import { INVINCIBLE_BUTTON, MUTE_BUTTON, PAUSE_BUTTON, isInside } from './ui/buttons';
+import { DEFAULT_FACE_NAME } from './faces/faceRules';
+import { getFace } from './faces/faceStore';
+import { blobToImage } from './faces/imageTools';
+import { FACES_BUTTON, INVINCIBLE_BUTTON, MUTE_BUTTON, PAUSE_BUTTON, isInside } from './ui/buttons';
+import { openFacesScreen } from './ui/facesScreen';
 import { setupInput } from './ui/input';
 import { isAppleTouchDevice } from './ui/platform';
 
@@ -24,6 +28,50 @@ const settings = loadSettings(window.localStorage);
 const sound = new SoundPlayer(settings.muted);
 // The silent-switch hint only matters on iPhones and iPads, and only shows once.
 let showSilentHint = isAppleTouchDevice() && !settings.silentHintShown;
+
+// Who's flying: the chosen photo (null = cartoon face) and their name.
+let faceImage: HTMLImageElement | null = null;
+let flyerName = DEFAULT_FACE_NAME;
+// While the face screens are open, the game ignores taps and keys.
+let facesOpen = false;
+
+/** Loads the chosen face from storage. Falls back to the cartoon face on any problem. */
+async function loadFlyer(): Promise<void> {
+  const id = settings.selectedFaceId;
+  let image: HTMLImageElement | null = null;
+  let name = DEFAULT_FACE_NAME;
+  if (id) {
+    try {
+      const face = await getFace(id);
+      if (face) {
+        image = await blobToImage(face.image);
+        name = face.name;
+      }
+    } catch {
+      image = null;
+    }
+  }
+  // Free the old picture's memory before swapping in the new one.
+  if (faceImage) URL.revokeObjectURL(faceImage.src);
+  faceImage = image;
+  flyerName = name;
+  if (id && !image) {
+    // The saved choice is gone (deleted or storage cleared): use the cartoon face.
+    settings.selectedFaceId = null;
+    saveSettings(window.localStorage, settings);
+  }
+}
+void loadFlyer();
+
+function openFaces(): void {
+  facesOpen = true;
+  openFacesScreen(settings.selectedFaceId, (selectedId) => {
+    facesOpen = false;
+    settings.selectedFaceId = selectedId;
+    saveSettings(window.localStorage, settings);
+    void loadFlyer();
+  });
+}
 
 let layout: Layout;
 let dpr = 1;
@@ -64,7 +112,7 @@ function doAction(): void {
 
 setupInput(canvas, (x, y) => cssToWorld(layout, x, y), {
   onTap(x, y) {
-    if (layout.showRotateMessage) return;
+    if (facesOpen || layout.showRotateMessage) return;
     if (debug && isInside(INVINCIBLE_BUTTON, x, y, 0)) {
       state.invincible = !state.invincible;
       return;
@@ -72,6 +120,10 @@ setupInput(canvas, (x, y) => cssToWorld(layout, x, y), {
     // Mute works on every screen, and pressing it never starts, flaps or resumes.
     if (isInside(MUTE_BUTTON, x, y)) {
       toggleMute();
+      return;
+    }
+    if (state.phase === 'title' && isInside(FACES_BUTTON, x, y)) {
+      openFaces();
       return;
     }
     // The pause button only exists while playing, and pressing it is never a flap.
@@ -82,14 +134,15 @@ setupInput(canvas, (x, y) => cssToWorld(layout, x, y), {
     doAction();
   },
   onActionKey() {
-    if (!layout.showRotateMessage) doAction();
+    if (!facesOpen && !layout.showRotateMessage) doAction();
   },
   onPauseKey() {
+    if (facesOpen) return;
     if (state.phase === 'playing') pause(state);
     else if (state.phase === 'paused') doAction();
   },
   onMuteKey() {
-    toggleMute();
+    if (!facesOpen) toggleMute();
   },
   onSoundGesture() {
     // Safe to call on every lift/click/key: it only does work the first time,
@@ -131,6 +184,8 @@ startLoop(
       dpr,
       muted: settings.muted,
       showSilentHint: showSilentHint && state.phase === 'title',
+      face: faceImage,
+      flyerName,
     });
   },
 );
