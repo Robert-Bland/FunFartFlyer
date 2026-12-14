@@ -46,6 +46,8 @@ export function setupInput(
     // Let typing in text boxes (like naming a face later) work normally.
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    // Keys pressed on the face screens belong to those screens, not the game.
+    if (target instanceof Element && target.closest('[data-ui-overlay]')) return;
     handlers.onSoundGesture();
     if (event.code === 'Space' || event.code === 'ArrowUp') {
       event.preventDefault(); // otherwise space scrolls the page

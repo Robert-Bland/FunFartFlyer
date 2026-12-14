@@ -29,8 +29,8 @@ describe('settings', () => {
 
   it('remembers mute and the hint between visits', () => {
     const store = memoryStore();
-    saveSettings(store, { muted: true, silentHintShown: true });
-    expect(loadSettings(store)).toEqual({ muted: true, silentHintShown: true });
+    saveSettings(store, { muted: true, silentHintShown: true, selectedFaceId: 'face-1' });
+    expect(loadSettings(store)).toEqual({ muted: true, silentHintShown: true, selectedFaceId: 'face-1' });
   });
 
   it('falls back to defaults when the saved data is broken', () => {
@@ -39,12 +39,13 @@ describe('settings', () => {
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
     store.setItem('fun-fart-flyer.settings', '"just a string"');
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS);
-    store.setItem('fun-fart-flyer.settings', '{"muted":"yes"}');
+    store.setItem('fun-fart-flyer.settings', '{"muted":"yes","selectedFaceId":42}');
     expect(loadSettings(store).muted).toBe(false);
+    expect(loadSettings(store).selectedFaceId).toBeNull();
   });
 
   it('never crashes the game when storage is unavailable', () => {
     expect(loadSettings(brokenStore)).toEqual(DEFAULT_SETTINGS);
-    expect(() => saveSettings(brokenStore, { muted: true, silentHintShown: false })).not.toThrow();
+    expect(() => saveSettings(brokenStore, { muted: true, silentHintShown: false, selectedFaceId: null })).not.toThrow();
   });
 });

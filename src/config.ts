@@ -188,6 +188,33 @@ export const SOUND_VOLUME = 0.8;
 /** How many different generated fart sounds to make. */
 export const FART_VARIANT_COUNT = 10;
 
+// ---- Faces ----
+
+/** Most faces a player can save. */
+export const MAX_FACES = 8;
+/** Longest face name, in characters. */
+export const MAX_FACE_NAME_LENGTH = 12;
+/** Saved face images are this many pixels square. */
+export const FACE_IMAGE_SIZE = 256;
+/** JPEG quality for saved faces (0 to 1). 0.85 keeps them around 20 KB. */
+export const FACE_IMAGE_QUALITY = 0.85;
+/**
+ * Photos bigger than this (longest side, in pixels) are shrunk before
+ * cropping, so dragging stays smooth on phones.
+ */
+export const CROP_WORKING_SIZE = 1600;
+/** How far in the crop can zoom, as a multiple of the starting zoom. */
+export const CROP_MAX_ZOOM = 6;
+/**
+ * Where the eyes and mouth sit on a face, in head radii from the center. The
+ * crop screen shows a guide at these spots, and the squeeze cartoon is drawn
+ * at the same spots, so lining your face up with the guide makes them match.
+ */
+export const FACE_EYE_Y = -0.15;
+export const FACE_EYE_X = 0.36;
+export const FACE_MOUTH_Y = 0.45;
+export const FACE_MOUTH_WIDTH = 0.55;
+
 // ---- Scrolling ----
 /** Clouds move slower than the ground, which makes them look far away. */
 export const CLOUD_SPEED_FACTOR = 0.25;
