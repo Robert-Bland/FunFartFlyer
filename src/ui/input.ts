@@ -8,6 +8,14 @@ export interface InputHandlers {
   onActionKey(): void;
   /** P or Escape on a keyboard. */
   onPauseKey(): void;
+  /** M on a keyboard. */
+  onMuteKey(): void;
+  /**
+   * A finger lifted, a click finished, or a key was pressed. Browsers (iOS
+   * especially) only allow sound to start from one of these, not from a finger
+   * going down, so this is where sound gets unlocked.
+   */
+  onSoundGesture(): void;
 }
 
 /**
@@ -30,15 +38,22 @@ export function setupInput(
     handlers.onTap(point.x, point.y);
   });
 
+  canvas.addEventListener('pointerup', () => handlers.onSoundGesture());
+  // Older iOS versions only count touchend, so listen to both.
+  canvas.addEventListener('touchend', () => handlers.onSoundGesture());
+
   window.addEventListener('keydown', (event) => {
     // Let typing in text boxes (like naming a face later) work normally.
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    handlers.onSoundGesture();
     if (event.code === 'Space' || event.code === 'ArrowUp') {
       event.preventDefault(); // otherwise space scrolls the page
       if (!event.repeat) handlers.onActionKey();
     } else if (event.code === 'KeyP' || event.code === 'Escape') {
       if (!event.repeat) handlers.onPauseKey();
+    } else if (event.code === 'KeyM') {
+      if (!event.repeat) handlers.onMuteKey();
     }
   });
 

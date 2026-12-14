@@ -1,5 +1,5 @@
 import { RESTART_DELAY, WORLD_HEIGHT, WORLD_WIDTH } from '../config';
-import { INVINCIBLE_BUTTON, PAUSE_BUTTON } from '../ui/buttons';
+import { INVINCIBLE_BUTTON, MUTE_BUTTON, PAUSE_BUTTON } from '../ui/buttons';
 
 const FONT = '"Trebuchet MS", "Arial Rounded MT Bold", system-ui, sans-serif';
 const CENTER_X = WORLD_WIDTH / 2;
@@ -114,6 +114,63 @@ export function drawPauseButton(ctx: CanvasRenderingContext2D): void {
   const barY = y + (height - barH) / 2;
   ctx.fillRect(x + width / 2 - barW - 3, barY, barW, barH);
   ctx.fillRect(x + width / 2 + 3, barY, barW, barH);
+}
+
+/** A speaker icon: with sound waves when on, with an X when muted. */
+export function drawMuteButton(ctx: CanvasRenderingContext2D, muted: boolean): void {
+  const { x, y, width, height } = MUTE_BUTTON;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.strokeStyle = '#3a2a5a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  const cx = x + width / 2 - 5;
+  const cy = y + height / 2;
+  // Speaker: a small box and a cone.
+  ctx.fillStyle = '#3a2a5a';
+  ctx.beginPath();
+  ctx.moveTo(cx - 9, cy - 5);
+  ctx.lineTo(cx - 3, cy - 5);
+  ctx.lineTo(cx + 4, cy - 11);
+  ctx.lineTo(cx + 4, cy + 11);
+  ctx.lineTo(cx - 3, cy + 5);
+  ctx.lineTo(cx - 9, cy + 5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (muted) {
+    ctx.strokeStyle = '#e0453a';
+    ctx.moveTo(cx + 9, cy - 6);
+    ctx.lineTo(cx + 19, cy + 6);
+    ctx.moveTo(cx + 19, cy - 6);
+    ctx.lineTo(cx + 9, cy + 6);
+  } else {
+    ctx.arc(cx + 6, cy, 6, -0.9, 0.9);
+    ctx.moveTo(cx + 6 + 11 * Math.cos(-0.9), cy + 11 * Math.sin(-0.9));
+    ctx.arc(cx + 6, cy, 11, -0.9, 0.9);
+  }
+  ctx.stroke();
+}
+
+/** One-time hint on iPhones, where the silent switch also mutes web games. */
+export function drawSilentHint(ctx: CanvasRenderingContext2D): void {
+  const text = 'Sound off? Check your silent switch.';
+  ctx.font = `bold 15px ${FONT}`;
+  const width = ctx.measureText(text).width + 28;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(CENTER_X - width / 2, 455, width, 32, 16);
+  ctx.fill();
+  ctx.fillStyle = '#3a2a5a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, CENTER_X, 471);
 }
 
 export function drawPausedOverlay(ctx: CanvasRenderingContext2D, time: number): void {
