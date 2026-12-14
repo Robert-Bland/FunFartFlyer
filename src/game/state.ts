@@ -5,10 +5,26 @@ import {
   PLAYER_START_Y,
   PLAYER_X,
   RESTART_DELAY,
-  SCROLL_SPEED,
+  START_SPEED,
 } from '../config';
-import { hitsCeiling, hitsGround, playerHitbox } from './collision';
-import { applyFlap, applyGravity } from './physics';
+import {
+  circleHitsBox,
+  hitsCeiling,
+  hitsGround,
+  playerHitbox,
+  playerHitboxes,
+  type Circle,
+} from './collision';
+import { difficultyFor } from './difficulty';
+import {
+  moveObstacles,
+  obstacleHitboxes,
+  scorePassed,
+  spawnObstacles,
+  type Obstacle,
+} from './obstacles';
+import { applyFlap, applyGravity, tiltForSpeed } from './physics';
+import { createRandom, randomSeed, type Random } from './random';
 
 /**
  * Which screen the game is on.
@@ -30,6 +46,10 @@ export interface Player {
 export interface GameState {
   phase: Phase;
   player: Player;
+  /** Toilets and toilet paper currently in the world, left to right. */
+  obstacles: Obstacle[];
+  /** Points this run: +1 per obstacle cleared. */
+  score: number;
   /** How far the world has scrolled, in units. Drawing uses it for movement. */
   scrollX: number;
   prevScrollX: number;
@@ -41,18 +61,27 @@ export interface GameState {
   sinceFlap: number;
   /** Debug only: crashes are ignored. */
   invincible: boolean;
+  /** Random numbers for this run (gap positions). */
+  random: Random;
 }
 
-export function createGame(): GameState {
+/**
+ * Makes a new game. Tests pass a seed so the "random" gaps are the same every
+ * time; the real game leaves it out and gets a different run every time.
+ */
+export function createGame(seed: number = randomSeed()): GameState {
   return {
     phase: 'title',
     player: { y: PLAYER_START_Y, vy: 0, prevY: PLAYER_START_Y },
+    obstacles: [],
+    score: 0,
     scrollX: 0,
     prevScrollX: 0,
     phaseTime: 0,
     time: 0,
     sinceFlap: Infinity,
     invincible: false,
+    random: createRandom(seed),
   };
 }
 
@@ -104,6 +133,9 @@ function restart(state: GameState): void {
   state.player.prevY = state.player.y;
   state.player.vy = 0;
   state.sinceFlap = Infinity;
+  state.obstacles = [];
+  state.score = 0;
+  state.random = createRandom(randomSeed());
   enterPhase(state, 'ready');
 }
 
@@ -112,11 +144,17 @@ export function bobY(time: number): number {
   return PLAYER_START_Y + Math.sin(time * BOB_SPEED * Math.PI * 2) * BOB_HEIGHT;
 }
 
+/** The character's current hitboxes (head and body). */
+export function currentHitboxes(state: GameState): Circle[] {
+  return playerHitboxes(PLAYER_X, state.player.y, tiltForSpeed(state.player.vy));
+}
+
 /** Advances the game by one fixed physics step of dt seconds. */
 export function step(state: GameState, dt: number): void {
   const player = state.player;
   player.prevY = player.y;
   state.prevScrollX = state.scrollX;
+  for (const o of state.obstacles) o.prevX = o.x;
 
   if (state.phase === 'paused') return;
 
@@ -129,14 +167,23 @@ export function step(state: GameState, dt: number): void {
     case 'ready':
       player.y = bobY(state.time);
       player.vy = 0;
-      state.scrollX += SCROLL_SPEED * dt;
+      state.scrollX += START_SPEED * dt;
       break;
 
-    case 'playing':
+    case 'playing': {
+      const difficulty = difficultyFor(state.score);
+      const distance = difficulty.speed * dt;
       applyGravity(player, dt);
-      state.scrollX += SCROLL_SPEED * dt;
+      state.scrollX += distance;
+      moveObstacles(state.obstacles, distance);
+      spawnObstacles(state.obstacles, difficulty.gap, state.random);
       checkCrash(state);
+      if (state.phase === 'playing') {
+        const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
+        state.score += scorePassed(state.obstacles, rearX);
+      }
       break;
+    }
 
     case 'gameOver':
       // The world stops and the character tumbles down to rest on the ground.
@@ -147,24 +194,32 @@ export function step(state: GameState, dt: number): void {
 
 function checkCrash(state: GameState): void {
   const player = state.player;
-  const box = playerHitbox(PLAYER_X, player.y);
-  const hitGround = hitsGround(box);
-  const hitCeiling = hitsCeiling(box);
-  if (!hitGround && !hitCeiling) return;
+  const circles = currentHitboxes(state);
 
   if (state.invincible) {
-    // Debug mode: keep the character inside the world instead of crashing.
-    if (hitGround) player.y = GROUND_Y - box.radius;
-    if (hitCeiling) player.y = box.radius;
-    player.vy = 0;
+    // Debug mode: keep the character inside the world, and fly through obstacles.
+    const sinkIntoGround = Math.max(...circles.map((c) => c.y + c.radius - GROUND_Y));
+    const aboveCeiling = Math.max(...circles.map((c) => c.radius - c.y));
+    if (sinkIntoGround >= 0) {
+      player.y -= sinkIntoGround;
+      player.vy = 0;
+    } else if (aboveCeiling >= 0) {
+      player.y += aboveCeiling;
+      player.vy = 0;
+    }
     return;
   }
-  enterPhase(state, 'gameOver');
+
+  const boxes = state.obstacles.flatMap(obstacleHitboxes);
+  const crashed = circles.some(
+    (c) => hitsGround(c) || hitsCeiling(c) || boxes.some((box) => circleHitsBox(c, box)),
+  );
+  if (crashed) enterPhase(state, 'gameOver');
 }
 
 function fallToGround(player: Player, dt: number): void {
-  // Rest where a ground crash happens (hitbox touching the grass), so the
-  // character doesn't pop up on the frame it crashes.
+  // Rest where the head hitbox touches the grass. That's never higher than
+  // where a crash can happen, so the character never pops upward.
   const restingY = GROUND_Y - playerHitbox(PLAYER_X, 0).radius;
   if (player.y >= restingY) {
     player.y = restingY;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_Y, HITBOX_SCALE, PLAYER_RADIUS, PLAYER_X } from '../config';
-import { hitsCeiling, hitsGround, playerHitbox } from './collision';
+import { circleHitsBox, hitsCeiling, hitsGround, playerHitbox, playerHitboxes } from './collision';
 
 describe('collision', () => {
   it('the hitbox is smaller than the drawing', () => {
@@ -24,6 +24,29 @@ describe('collision', () => {
     const box = playerHitbox(PLAYER_X, GROUND_Y / 2);
     expect(hitsGround(box)).toBe(false);
     expect(hitsCeiling(box)).toBe(false);
+  });
+
+  it('a circle touching a box is a hit, and one just beside it is not', () => {
+    const box = { left: 100, top: 100, right: 140, bottom: 300 };
+    expect(circleHitsBox({ x: 95, y: 200, radius: 10 }, box)).toBe(true); // overlaps the side
+    expect(circleHitsBox({ x: 85, y: 200, radius: 10 }, box)).toBe(false); // 5 units clear
+    // Near a corner, the round shape matters: diagonally 10.6 units away is a miss.
+    expect(circleHitsBox({ x: 92.5, y: 92.5, radius: 10 }, box)).toBe(false);
+    expect(circleHitsBox({ x: 120, y: 200, radius: 5 }, box)).toBe(true); // fully inside
+  });
+
+  it('the body has its own hitbox, behind and below the head', () => {
+    const [head, body] = playerHitboxes(PLAYER_X, 200, 0);
+    expect(head).toBeDefined();
+    expect(body!.x).toBeLessThan(head!.x);
+    expect(body!.y).toBeGreaterThan(head!.y);
+    expect(body!.radius).toBeLessThan(head!.radius);
+  });
+
+  it('the body hitbox swings with the tilt', () => {
+    const level = playerHitboxes(PLAYER_X, 200, 0)[1]!;
+    const noseDown = playerHitboxes(PLAYER_X, 200, 0.5)[1]!;
+    expect(noseDown.y).not.toBeCloseTo(level.y);
   });
 
   it('the top of the screen is a crash, but the drawn edge alone is not', () => {

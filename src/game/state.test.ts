@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BOB_HEIGHT, GROUND_Y, HITBOX_SCALE, PLAYER_RADIUS, PLAYER_START_Y, RESTART_DELAY } from '../config';
+import {
+  BOB_HEIGHT,
+  GROUND_Y,
+  HITBOX_SCALE,
+  PLAYER_RADIUS,
+  PLAYER_START_Y,
+  PLAYER_X,
+  RESTART_DELAY,
+} from '../config';
 import { STEP_SECONDS } from './loop';
 import { bobY, createGame, pause, pressAction, step, type GameState } from './state';
 
@@ -84,6 +92,84 @@ describe('game flow', () => {
     const crashedAt = state.scrollX;
     run(state, 1);
     expect(state.scrollX).toBe(crashedAt);
+  });
+});
+
+/**
+ * A simple robot player: flap whenever we're below the next gap's center and
+ * falling. Used to prove the game can actually be played, even at max difficulty.
+ */
+function autopilot(state: GameState, seconds: number): void {
+  const steps = Math.round(seconds / STEP_SECONDS);
+  for (let i = 0; i < steps && state.phase === 'playing'; i++) {
+    const next = state.obstacles.find((o) => !o.passed);
+    const targetY = next ? next.gapY + 15 : 300;
+    if (state.player.y > targetY && state.player.vy > 0) pressAction(state);
+    step(state, STEP_SECONDS);
+  }
+}
+
+describe('obstacles in a run', () => {
+  it('no obstacles appear before the first flap', () => {
+    const state = createGame(1);
+    pressAction(state);
+    run(state, 5);
+    expect(state.obstacles).toHaveLength(0);
+  });
+
+  it('flying into a toilet ends the run', () => {
+    const state = startPlaying();
+    state.invincible = false;
+    // Put an obstacle right on the character with its gap far above.
+    state.obstacles = [{ x: PLAYER_X, prevX: PLAYER_X, gapY: 140, gap: 140, passed: false }];
+    state.player.y = 420;
+    step(state, STEP_SECONDS);
+    expect(state.phase).toBe('gameOver');
+  });
+
+  it('flying through gaps scores 1 point per obstacle', () => {
+    const state = createGame(123);
+    pressAction(state);
+    pressAction(state);
+    autopilot(state, 20);
+    expect(state.phase).toBe('playing');
+    expect(state.score).toBeGreaterThan(5);
+  });
+
+  it('is still possible at maximum difficulty', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const state = createGame(seed);
+      pressAction(state);
+      pressAction(state);
+      state.score = 1000; // past every difficulty cap
+      autopilot(state, 30);
+      expect(state.phase, `seed ${seed}`).toBe('playing');
+      expect(state.score).toBeGreaterThan(1020);
+    }
+  });
+
+  it('a crash stops scoring, and restarting clears obstacles and score', () => {
+    const state = createGame(9);
+    pressAction(state);
+    pressAction(state);
+    autopilot(state, 8);
+    run(state, 5); // stop flapping: fall and crash
+    expect(state.phase).toBe('gameOver');
+    const finalScore = state.score;
+    run(state, 3);
+    expect(state.score).toBe(finalScore);
+    pressAction(state);
+    expect(state.phase).toBe('ready');
+    expect(state.score).toBe(0);
+    expect(state.obstacles).toHaveLength(0);
+  });
+
+  it('invincible mode flies through obstacles', () => {
+    const state = startPlaying();
+    state.invincible = true;
+    run(state, 15);
+    expect(state.phase).toBe('playing');
+    expect(state.score).toBeGreaterThan(0);
   });
 });
 

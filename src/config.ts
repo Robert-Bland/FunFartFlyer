@@ -53,10 +53,63 @@ export const BOB_HEIGHT = 10;
 /** Bobs per second. */
 export const BOB_SPEED = 1.2;
 
-// ---- Scrolling ----
+/**
+ * A second, smaller hitbox for the shirt and shorts, so the body can't slide
+ * through a toilet. Given relative to the head center, in head radii, before
+ * tilting. The legs and shoes have no hitbox: grazing with feet is a lucky miss.
+ */
+export const BODY_HITBOX_OFFSET_X = -0.75;
+export const BODY_HITBOX_OFFSET_Y = 0.85;
+export const BODY_HITBOX_RADIUS = 0.42;
 
-/** How fast the ground moves left, in units per second. */
-export const SCROLL_SPEED = 130;
+// ---- Difficulty (gets harder as the score goes up) ----
+
+/** Scroll speed at the start of a run, in units per second. */
+export const START_SPEED = 130;
+/** Extra speed for each point scored. */
+export const SPEED_PER_POINT = 2;
+/** Speed never goes above this, so the game stays playable. */
+export const MAX_SPEED = 200;
+
+/** Height of the gap between toilet paper and water at the start of a run. */
+export const START_GAP = 190;
+/** How much the gap shrinks for each point scored. */
+export const GAP_PER_POINT = 1.5;
+/** The gap never gets smaller than this. (The head hitbox is 36 units tall.) */
+export const MIN_GAP = 140;
+
+// ---- Obstacles ----
+
+/** Distance between one obstacle and the next. Constant, so faster = more often. */
+export const OBSTACLE_SPACING = 230;
+/**
+ * How far ahead of the character the first obstacle appears when a run starts.
+ * At the starting speed this is about 4 seconds of warm-up flying.
+ */
+export const FIRST_OBSTACLE_DISTANCE = 520;
+/**
+ * The biggest change in gap height from one obstacle to the next, so you're
+ * never asked to climb or drop farther than you can in time.
+ */
+export const MAX_GAP_SHIFT = 150;
+/** The gap's top edge stays at least this far below the ceiling. */
+export const MIN_PAPER_LENGTH = 70;
+/** At least this much water shows between the toilet and the gap. */
+export const MIN_WATER_HEIGHT = 30;
+/** Units shaved off every side of obstacle hitboxes, for fair near misses. */
+export const OBSTACLE_HITBOX_INSET = 4;
+
+/** Toilet size (front view), sitting on the grass. */
+export const TOILET_WIDTH = 64;
+export const TOILET_HEIGHT = 58;
+/** Height of the bowl rim above the grass, where the water comes out. */
+export const TOILET_RIM_HEIGHT = 44;
+/** Width of the water column spouting out of the toilet. */
+export const WATER_WIDTH = 30;
+/** Width of the hanging toilet paper sheet. */
+export const PAPER_WIDTH = 40;
+
+// ---- Scrolling ----
 /** Clouds move slower than the ground, which makes them look far away. */
 export const CLOUD_SPEED_FACTOR = 0.25;
 /** Hills sit between clouds and ground in distance, so a speed in between. */
@@ -69,7 +122,7 @@ export const HILL_SPEED_FACTOR = 0.5;
  * a tap meant for flying would instantly restart and they'd miss the game over.
  */
 export const RESTART_DELAY = 0.7;
-/** How long the "squeeze" pose lasts after each fart (used more in slice 5). */
+/** How long the "squeeze" pose lasts after each fart (also used by photo faces in slice 5). */
 export const FLAP_POSE_TIME = 0.5;
 
 // ---- Engine ----
