@@ -54,9 +54,31 @@ export function drawReadyHint(ctx: CanvasRenderingContext2D, time: number): void
   ctx.globalAlpha = 1;
 }
 
-/** The current score, big at the top-center during a run. */
-export function drawScore(ctx: CanvasRenderingContext2D, score: number): void {
-  outlinedText(ctx, String(score), CENTER_X, 50, 44);
+/**
+ * The current score, big at the top-center during a run. It gives a quick
+ * bounce when it goes up (`sinceScore` is seconds since the last increase).
+ */
+export function drawScore(ctx: CanvasRenderingContext2D, score: number, sinceScore: number): void {
+  const bounce = sinceScore < 0.25 ? Math.sin((sinceScore / 0.25) * Math.PI) * 0.25 : 0;
+  ctx.save();
+  ctx.translate(CENTER_X, 50);
+  ctx.scale(1 + bounce, 1 + bounce);
+  outlinedText(ctx, String(score), 0, 0, 44);
+  ctx.restore();
+}
+
+/** A "+2" or "+5" that floats up from a collected bean and fades away. */
+export function drawPopup(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  golden: boolean,
+  progress: number,
+): void {
+  ctx.globalAlpha = Math.max(0, 1 - progress * progress);
+  outlinedText(ctx, text, x, y - 40 * progress, golden ? 30 : 22, golden ? '#ffe066' : '#ffffff');
+  ctx.globalAlpha = 1;
 }
 
 export function drawGameOver(ctx: CanvasRenderingContext2D, phaseTime: number, score: number): void {

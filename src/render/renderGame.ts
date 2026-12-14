@@ -1,6 +1,7 @@
-import { FLAP_POSE_TIME, PLAYER_X } from '../config';
+import { FLAP_POSE_TIME, PLAYER_X, POPUP_TIME } from '../config';
 import type { GameState } from '../game/state';
 import { drawBackground } from './drawBackground';
+import { drawBean } from './drawBean';
 import { drawCharacter } from './drawCharacter';
 import { drawDebug } from './drawDebug';
 import { drawGround } from './drawGround';
@@ -9,6 +10,7 @@ import {
   drawGameOver,
   drawPauseButton,
   drawPausedOverlay,
+  drawPopup,
   drawReadyHint,
   drawRotateMessage,
   drawScore,
@@ -59,10 +61,19 @@ export function renderGame(
   // Ground goes over the toilets' feet so they look planted in the grass.
   drawGround(ctx, layout.view, scrollX);
 
+  for (const bean of state.beans) {
+    // The bean's height doubles as a seed so beans don't all bob in step.
+    drawBean(ctx, lerp(bean.prevX, bean.x, alpha), bean.y, bean.kind, state.time, bean.y);
+  }
+
   const squeeze = Math.max(0, 1 - state.sinceFlap / FLAP_POSE_TIME);
   // The same eased tilt the hitboxes use, blended like the position.
   const tilt = lerp(state.player.prevTilt, state.player.tilt, alpha);
   drawCharacter(ctx, PLAYER_X, playerY, tilt, squeeze, state.time);
+
+  for (const popup of state.popups) {
+    drawPopup(ctx, popup.x, popup.y, popup.text, popup.golden, popup.age / POPUP_TIME);
+  }
 
   switch (state.phase) {
     case 'title':
@@ -72,11 +83,11 @@ export function renderGame(
       drawReadyHint(ctx, state.time);
       break;
     case 'playing':
-      drawScore(ctx, state.score);
+      drawScore(ctx, state.score, state.sinceScore);
       drawPauseButton(ctx);
       break;
     case 'paused':
-      drawScore(ctx, state.score);
+      drawScore(ctx, state.score, state.sinceScore);
       drawPausedOverlay(ctx, performance.now() / 1000);
       break;
     case 'gameOver':

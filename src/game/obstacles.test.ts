@@ -26,19 +26,19 @@ import {
 import { createRandom } from './random';
 
 function obstacleAt(x: number): Obstacle {
-  return { x, prevX: x, gapY: 300, gap: START_GAP, passed: false };
+  return { index: 0, x, prevX: x, gapY: 300, gap: START_GAP, passed: false };
 }
 
 describe('spawning', () => {
   it('the first obstacle comes after a warm-up distance', () => {
     const obstacles: Obstacle[] = [];
-    spawnObstacles(obstacles, START_GAP, createRandom(1));
+    spawnObstacles(obstacles, createRandom(1));
     expect(obstacles[0]!.x).toBe(PLAYER_X + FIRST_OBSTACLE_DISTANCE);
   });
 
   it('keeps obstacles evenly spaced, with one waiting off screen', () => {
     const obstacles: Obstacle[] = [];
-    spawnObstacles(obstacles, START_GAP, createRandom(1));
+    spawnObstacles(obstacles, createRandom(1));
     for (let i = 1; i < obstacles.length; i++) {
       expect(obstacles[i]!.x - obstacles[i - 1]!.x).toBe(OBSTACLE_SPACING);
     }
@@ -70,8 +70,8 @@ describe('spawning', () => {
   it('the same seed gives the same run', () => {
     const a: Obstacle[] = [];
     const b: Obstacle[] = [];
-    spawnObstacles(a, START_GAP, createRandom(7));
-    spawnObstacles(b, START_GAP, createRandom(7));
+    spawnObstacles(a, createRandom(7));
+    spawnObstacles(b, createRandom(7));
     expect(a.map((o) => o.gapY)).toEqual(b.map((o) => o.gapY));
   });
 });

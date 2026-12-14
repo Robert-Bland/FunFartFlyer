@@ -1,10 +1,10 @@
 import {
-  GAP_PER_POINT,
+  GAP_PER_OBSTACLE,
   MAX_SPEED,
   MIN_GAP,
   MIN_SECONDS_BETWEEN_OBSTACLES,
   OBSTACLE_SPACING,
-  SPEED_PER_POINT,
+  SPEED_PER_OBSTACLE,
   START_GAP,
   START_SPEED,
 } from '../config';
@@ -19,16 +19,17 @@ export interface Difficulty {
 }
 
 /**
- * How hard the game is at a given score. Speed and gap change a little per
- * point and then stop at their caps, so it never becomes impossible. Spacing
- * grows at high speed so there's always time to reach the next gap.
+ * How hard the game is after clearing a number of obstacles. Beans don't
+ * count, so they never make the game harder. Speed and gap change a little per
+ * obstacle and then stop at their caps, so it never becomes impossible.
+ * Spacing grows at high speed so there's always time to reach the next gap.
  */
-export function difficultyFor(score: number): Difficulty {
-  const points = Math.max(0, score);
-  const speed = Math.min(MAX_SPEED, START_SPEED + points * SPEED_PER_POINT);
+export function difficultyFor(obstaclesCleared: number): Difficulty {
+  const cleared = Math.max(0, obstaclesCleared);
+  const speed = Math.min(MAX_SPEED, START_SPEED + cleared * SPEED_PER_OBSTACLE);
   return {
     speed,
-    gap: Math.max(MIN_GAP, START_GAP - points * GAP_PER_POINT),
+    gap: Math.max(MIN_GAP, START_GAP - cleared * GAP_PER_OBSTACLE),
     spacing: Math.max(OBSTACLE_SPACING, speed * MIN_SECONDS_BETWEEN_OBSTACLES),
   };
 }

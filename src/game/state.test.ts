@@ -134,7 +134,7 @@ describe('obstacles in a run', () => {
     const state = startPlaying();
     state.invincible = false;
     // Put an obstacle right on the character with its gap far above.
-    state.obstacles = [{ x: PLAYER_X, prevX: PLAYER_X, gapY: 140, gap: 140, passed: false }];
+    state.obstacles = [{ index: 0, x: PLAYER_X, prevX: PLAYER_X, gapY: 140, gap: 140, passed: false }];
     state.player.y = 420;
     step(state, STEP_SECONDS);
     expect(state.phase).toBe('gameOver');
@@ -154,10 +154,10 @@ describe('obstacles in a run', () => {
       const state = createGame(seed);
       pressAction(state);
       pressAction(state);
-      state.score = 1000; // past every difficulty cap
+      state.cleared = 1000; // past every difficulty cap
       autopilot(state, 30);
       expect(state.phase, `seed ${seed}`).toBe('playing');
-      expect(state.score).toBeGreaterThan(1020);
+      expect(state.cleared).toBeGreaterThan(1020);
     }
   });
 
@@ -166,7 +166,7 @@ describe('obstacles in a run', () => {
       const state = createGame(seed);
       pressAction(state);
       pressAction(state);
-      state.score = 38; // just before spacing starts to grow (speed ~219)
+      state.cleared = 24; // just before spacing starts to grow (speed ~219)
       const arrivals: number[] = [];
       const steps = Math.round(100 / STEP_SECONDS);
       for (let i = 0; i < steps && state.phase === 'playing'; i++) {
@@ -181,7 +181,7 @@ describe('obstacles in a run', () => {
         });
       }
       expect(state.phase, `seed ${seed}`).toBe('playing');
-      expect(state.score).toBeGreaterThan(100); // went through the whole speed ramp
+      expect(state.cleared).toBeGreaterThan(62); // went through the whole speed ramp
       for (let k = 1; k < arrivals.length; k++) {
         expect(arrivals[k]! - arrivals[k - 1]!).toBeGreaterThanOrEqual(MIN_SECONDS_BETWEEN_OBSTACLES - 0.02);
       }
@@ -210,6 +210,67 @@ describe('obstacles in a run', () => {
     run(state, 15);
     expect(state.phase).toBe('playing');
     expect(state.score).toBeGreaterThan(0);
+  });
+});
+
+describe('beans in a run', () => {
+  it('collecting beans adds their points, shows a popup, and bounces the score', () => {
+    const state = startPlaying();
+    state.beans = [
+      { kind: 'regular', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y },
+      { kind: 'golden', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y },
+    ];
+    step(state, STEP_SECONDS);
+    expect(state.score).toBe(7);
+    expect(state.beansCollected).toBe(2);
+    // Both are gone. (New beans may already be waiting far ahead.)
+    expect(state.beans.filter((b) => b.x < PLAYER_X + 100)).toHaveLength(0);
+    expect(state.popups.map((p) => p.text).sort()).toEqual(['+2', '+5']);
+    expect(state.sinceScore).toBeLessThan(STEP_SECONDS * 2);
+  });
+
+  it('beans make the score go up but never the difficulty', () => {
+    const state = startPlaying();
+    state.beans = [{ kind: 'golden', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y }];
+    step(state, STEP_SECONDS);
+    expect(state.score).toBe(5);
+    expect(state.cleared).toBe(0);
+  });
+
+  it('no beans are collected after a crash', () => {
+    const state = startPlaying();
+    run(state, 5); // crash into the ground
+    expect(state.phase).toBe('gameOver');
+    const score = state.score;
+    state.beans = [{ kind: 'golden', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y }];
+    run(state, 1);
+    expect(state.score).toBe(score);
+  });
+
+  it('beans show up during a run and are cleared on restart', () => {
+    const state = createGame(4);
+    pressAction(state);
+    pressAction(state);
+    autopilot(state, 15);
+    expect(state.beansCollected + state.beans.length).toBeGreaterThan(0);
+    run(state, 5);
+    expect(state.phase).toBe('gameOver');
+    run(state, RESTART_DELAY);
+    pressAction(state);
+    expect(state.beans).toHaveLength(0);
+    expect(state.popups).toHaveLength(0);
+    expect(state.beansCollected).toBe(0);
+    expect(state.cleared).toBe(0);
+  });
+
+  it('popups fade out after a moment', () => {
+    const state = startPlaying();
+    state.beans = [{ kind: 'regular', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y }];
+    step(state, STEP_SECONDS);
+    expect(state.popups).toHaveLength(1);
+    state.invincible = true;
+    run(state, 2);
+    expect(state.popups).toHaveLength(0);
   });
 });
 
