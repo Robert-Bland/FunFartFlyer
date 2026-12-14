@@ -166,6 +166,28 @@ export const BEAN_PICKUP_RADIUS = 17;
 /** How long the floating "+2" / "+5" stays on screen, in seconds. */
 export const POPUP_TIME = 0.8;
 
+// ---- Fart clouds ----
+
+/** Fewest and most cloud puffs per fart. */
+export const PUFFS_MIN = 5;
+export const PUFFS_MAX = 7;
+/** How long a puff lasts before it has faded away, in seconds. */
+export const PUFF_LIFETIME = 0.55;
+/** Puff size when it appears and when it's gone. */
+export const PUFF_START_RADIUS = 7;
+export const PUFF_END_RADIUS = 18;
+/** How fast puffs shoot backward out of the shorts, in units per second. */
+export const PUFF_SPEED = 90;
+/** Soft cartoon colors: mint and white. Silly, never gross. */
+export const PUFF_COLORS = ['#dff7d8', '#ffffff', '#c8efd6', '#eefbe9'];
+
+// ---- Sound ----
+
+/** Overall loudness, from 0 (silent) to 1 (full). */
+export const SOUND_VOLUME = 0.8;
+/** How many different generated fart sounds to make. */
+export const FART_VARIANT_COUNT = 10;
+
 // ---- Scrolling ----
 /** Clouds move slower than the ground, which makes them look far away. */
 export const CLOUD_SPEED_FACTOR = 0.25;

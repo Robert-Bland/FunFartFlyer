@@ -25,6 +25,8 @@ import {
   type Obstacle,
 } from './obstacles';
 import { applyFlap, applyGravity, easeTilt } from './physics';
+import type { GameEvent } from './events';
+import { spawnPuffs, updatePuffs, type Puff } from './particles';
 import { agePopups, type Popup } from './popups';
 import { createRandom, randomSeed, type Random } from './random';
 
@@ -57,6 +59,13 @@ export interface GameState {
   beans: Bean[];
   /** Floating "+2" / "+5" labels from collected beans. */
   popups: Popup[];
+  /** Fart cloud puffs. */
+  puffs: Puff[];
+  /**
+   * Things that just happened (fart, bean, crash) for the sound code to react
+   * to. Whoever plays the sounds empties this list.
+   */
+  events: GameEvent[];
   /** Points this run: +1 per obstacle cleared, plus bean points. */
   score: number;
   /** Obstacles cleared this run. This (not the score) drives difficulty. */
@@ -76,8 +85,13 @@ export interface GameState {
   sinceFlap: number;
   /** Debug only: crashes are ignored. */
   invincible: boolean;
-  /** Random numbers for this run (gap positions). */
+  /** Random numbers for this run (gap positions, beans). */
   random: Random;
+  /**
+   * Separate random numbers for looks only (fart clouds), so effects never
+   * change where obstacles and beans go for a given seed.
+   */
+  fxRandom: Random;
 }
 
 /**
@@ -91,6 +105,8 @@ export function createGame(seed: number = randomSeed()): GameState {
     obstacles: [],
     beans: [],
     popups: [],
+    puffs: [],
+    events: [],
     score: 0,
     cleared: 0,
     beansCollected: 0,
@@ -102,6 +118,7 @@ export function createGame(seed: number = randomSeed()): GameState {
     sinceFlap: Infinity,
     invincible: false,
     random: createRandom(seed),
+    fxRandom: createRandom(seed + 1),
   };
 }
 
@@ -113,6 +130,8 @@ function enterPhase(state: GameState, phase: Phase): void {
 function flap(state: GameState): void {
   applyFlap(state.player);
   state.sinceFlap = 0;
+  state.events.push('fart');
+  spawnPuffs(state.puffs, PLAYER_X, state.player.y, state.player.tilt, state.fxRandom);
 }
 
 /**
@@ -158,6 +177,7 @@ function restart(state: GameState): void {
   state.obstacles = [];
   state.beans = [];
   state.popups = [];
+  state.puffs = [];
   state.score = 0;
   state.cleared = 0;
   state.beansCollected = 0;
@@ -184,6 +204,13 @@ export function step(state: GameState, dt: number): void {
   state.prevScrollX = state.scrollX;
   for (const o of state.obstacles) o.prevX = o.x;
   for (const bean of state.beans) bean.prevX = bean.x;
+  // Puffs need the same reset while paused (updatePuffs does it otherwise).
+  if (state.phase === 'paused') {
+    for (const puff of state.puffs) {
+      puff.prevX = puff.x;
+      puff.prevY = puff.y;
+    }
+  }
 
   if (state.phase === 'paused') return;
 
@@ -192,6 +219,7 @@ export function step(state: GameState, dt: number): void {
   state.sinceFlap += dt;
   state.sinceScore += dt;
   agePopups(state.popups, dt);
+  let worldDistance = 0;
 
   switch (state.phase) {
     case 'title':
@@ -199,11 +227,13 @@ export function step(state: GameState, dt: number): void {
       player.y = bobY(state.time);
       player.vy = 0;
       player.tilt = 0;
-      state.scrollX += START_SPEED * dt;
+      worldDistance = START_SPEED * dt;
+      state.scrollX += worldDistance;
       break;
 
     case 'playing': {
       const distance = difficultyFor(state.cleared).speed * dt;
+      worldDistance = distance;
       applyGravity(player, dt);
       player.tilt = easeTilt(player.tilt, player.vy, dt);
       state.scrollX += distance;
@@ -223,6 +253,8 @@ export function step(state: GameState, dt: number): void {
       player.tilt = easeTilt(player.tilt, player.vy, dt);
       break;
   }
+
+  updatePuffs(state.puffs, dt, worldDistance);
 }
 
 /** Adds obstacles ahead as needed, each with a chance of a bean. */
@@ -245,6 +277,7 @@ function collectAndScore(state: GameState): void {
     state.score += points;
     state.beansCollected++;
     state.popups.push({ x: bean.x, y: bean.y, text: `+${points}`, golden: bean.kind === 'golden', age: 0 });
+    state.events.push(bean.kind === 'golden' ? 'goldenBean' : 'bean');
   }
 
   const rearX = Math.min(...circles.map((c) => c.x - c.radius));
@@ -279,7 +312,10 @@ function checkCrash(state: GameState): void {
   const crashed = circles.some(
     (c) => hitsGround(c) || hitsCeiling(c) || boxes.some((box) => circleHitsBox(c, box)),
   );
-  if (crashed) enterPhase(state, 'gameOver');
+  if (crashed) {
+    enterPhase(state, 'gameOver');
+    state.events.push('crash');
+  }
 }
 
 function fallToGround(player: Player, dt: number): void {

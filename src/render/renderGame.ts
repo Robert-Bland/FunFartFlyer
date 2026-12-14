@@ -4,16 +4,19 @@ import { drawBackground } from './drawBackground';
 import { drawBean } from './drawBean';
 import { drawCharacter } from './drawCharacter';
 import { drawDebug } from './drawDebug';
+import { drawFartCloud } from './drawFartCloud';
 import { drawGround } from './drawGround';
 import { drawObstacle } from './drawObstacle';
 import {
   drawGameOver,
+  drawMuteButton,
   drawPauseButton,
   drawPausedOverlay,
   drawPopup,
   drawReadyHint,
   drawRotateMessage,
   drawScore,
+  drawSilentHint,
   drawTitleScreen,
 } from './drawUI';
 import type { Layout } from './screen';
@@ -23,6 +26,9 @@ export interface RenderOptions {
   fps: number;
   /** Device pixels per CSS pixel. */
   dpr: number;
+  muted: boolean;
+  /** Show the iPhone "check your silent switch" hint on the title screen. */
+  showSilentHint: boolean;
 }
 
 /** Blends between two numbers. alpha 0 = a, alpha 1 = b. */
@@ -66,6 +72,11 @@ export function renderGame(
     drawBean(ctx, lerp(bean.prevX, bean.x, alpha), bean.y, bean.kind, state.time, bean.y);
   }
 
+  // Fart clouds go behind the character, as if left in the air behind it.
+  for (const puff of state.puffs) {
+    drawFartCloud(ctx, lerp(puff.prevX, puff.x, alpha), lerp(puff.prevY, puff.y, alpha), puff.age, puff.color);
+  }
+
   const squeeze = Math.max(0, 1 - state.sinceFlap / FLAP_POSE_TIME);
   // The same eased tilt the hitboxes use, blended like the position.
   const tilt = lerp(state.player.prevTilt, state.player.tilt, alpha);
@@ -78,6 +89,7 @@ export function renderGame(
   switch (state.phase) {
     case 'title':
       drawTitleScreen(ctx, state.time);
+      if (options.showSilentHint) drawSilentHint(ctx);
       break;
     case 'ready':
       drawReadyHint(ctx, state.time);
@@ -94,6 +106,9 @@ export function renderGame(
       drawGameOver(ctx, state.phaseTime, state.score);
       break;
   }
+
+  // Mute is reachable on every screen (drawn last so the pause dimming doesn't cover it).
+  drawMuteButton(ctx, options.muted);
 
   if (options.debug) {
     // Obstacles all move together, so the scroll blend tells us how far their
