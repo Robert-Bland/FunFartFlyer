@@ -54,7 +54,12 @@ export function drawReadyHint(ctx: CanvasRenderingContext2D, time: number): void
   ctx.globalAlpha = 1;
 }
 
-export function drawGameOver(ctx: CanvasRenderingContext2D, phaseTime: number): void {
+/** The current score, big at the top-center during a run. */
+export function drawScore(ctx: CanvasRenderingContext2D, score: number): void {
+  outlinedText(ctx, String(score), CENTER_X, 50, 44);
+}
+
+export function drawGameOver(ctx: CanvasRenderingContext2D, phaseTime: number, score: number): void {
   // Pop in: start a bit small and grow to full size quickly.
   const grow = Math.min(1, phaseTime / 0.25);
   const scale = 0.7 + 0.3 * grow;
@@ -62,11 +67,12 @@ export function drawGameOver(ctx: CanvasRenderingContext2D, phaseTime: number): 
   ctx.translate(CENTER_X, 260);
   ctx.scale(scale, scale);
   ctx.translate(-CENTER_X, -260);
-  panel(ctx, 50, 190, WORLD_WIDTH - 100, 150);
-  outlinedText(ctx, 'Oops!', CENTER_X, 240, 46, '#ff7a59');
+  panel(ctx, 50, 170, WORLD_WIDTH - 100, 190);
+  outlinedText(ctx, 'Oops!', CENTER_X, 215, 46, '#ff7a59');
+  outlinedText(ctx, `Score: ${score}`, CENTER_X, 270, 30, '#ffe066');
   // Only invite a tap once taps will actually work (see RESTART_DELAY).
   ctx.globalAlpha = phaseTime >= RESTART_DELAY ? 0.55 + 0.45 * pulse(phaseTime) : 0.25;
-  outlinedText(ctx, 'Tap to try again', CENTER_X, 300, 24);
+  outlinedText(ctx, 'Tap to try again', CENTER_X, 325, 24);
   ctx.globalAlpha = 1;
   ctx.restore();
 }

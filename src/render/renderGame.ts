@@ -5,12 +5,14 @@ import { drawBackground } from './drawBackground';
 import { drawCharacter } from './drawCharacter';
 import { drawDebug } from './drawDebug';
 import { drawGround } from './drawGround';
+import { drawObstacle } from './drawObstacle';
 import {
   drawGameOver,
   drawPauseButton,
   drawPausedOverlay,
   drawReadyHint,
   drawRotateMessage,
+  drawScore,
   drawTitleScreen,
 } from './drawUI';
 import type { Layout } from './screen';
@@ -52,6 +54,10 @@ export function renderGame(
   const playerY = lerp(state.player.prevY, state.player.y, alpha);
 
   drawBackground(ctx, layout.view, scrollX);
+  for (const obstacle of state.obstacles) {
+    drawObstacle(ctx, obstacle, lerp(obstacle.prevX, obstacle.x, alpha), layout.view.top, state.time);
+  }
+  // Ground goes over the toilets' feet so they look planted in the grass.
   drawGround(ctx, layout.view, scrollX);
 
   const squeeze = Math.max(0, 1 - state.sinceFlap / FLAP_POSE_TIME);
@@ -68,15 +74,21 @@ export function renderGame(
       drawReadyHint(ctx, state.time);
       break;
     case 'playing':
+      drawScore(ctx, state.score);
       drawPauseButton(ctx);
       break;
     case 'paused':
+      drawScore(ctx, state.score);
       drawPausedOverlay(ctx, performance.now() / 1000);
       break;
     case 'gameOver':
-      drawGameOver(ctx, state.phaseTime);
+      drawGameOver(ctx, state.phaseTime, state.score);
       break;
   }
 
-  if (options.debug) drawDebug(ctx, state, playerY, options.fps, layout.view);
+  if (options.debug) {
+    // Obstacles all move together, so the scroll blend tells us how far their
+    // drawn positions are behind their physics positions this frame.
+    drawDebug(ctx, state, playerY, state.scrollX - scrollX, options.fps, layout.view);
+  }
 }
