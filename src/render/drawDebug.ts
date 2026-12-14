@@ -2,7 +2,6 @@ import { FLAP_VELOCITY, GRAVITY, GROUND_Y, PLAYER_X } from '../config';
 import { playerHitboxes } from '../game/collision';
 import { difficultyFor } from '../game/difficulty';
 import { obstacleHitboxes } from '../game/obstacles';
-import { tiltForSpeed } from '../game/physics';
 import type { GameState } from '../game/state';
 import { drawInvincibleButton } from './drawUI';
 import type { View } from './screen';
@@ -12,6 +11,7 @@ export function drawDebug(
   ctx: CanvasRenderingContext2D,
   state: GameState,
   drawnY: number,
+  drawnTilt: number,
   obstacleOffset: number,
   fps: number,
   view: View,
@@ -20,7 +20,7 @@ export function drawDebug(
   ctx.lineWidth = 2;
 
   // Character hitboxes: what actually counts as a crash.
-  for (const circle of playerHitboxes(PLAYER_X, drawnY, tiltForSpeed(state.player.vy))) {
+  for (const circle of playerHitboxes(PLAYER_X, drawnY, drawnTilt)) {
     ctx.beginPath();
     ctx.arc(circle.x, circle.y, circle.radius, 0, Math.PI * 2);
     ctx.stroke();
@@ -48,7 +48,7 @@ export function drawDebug(
   const lines = [
     `FPS ${fps.toFixed(0)}  phase ${state.phase}`,
     `y ${state.player.y.toFixed(0)}  vy ${state.player.vy.toFixed(0)}`,
-    `score ${state.score}  speed ${difficulty.speed.toFixed(0)}  gap ${difficulty.gap.toFixed(0)}`,
+    `score ${state.score}  speed ${difficulty.speed.toFixed(0)}  gap ${difficulty.gap.toFixed(0)}  spacing ${difficulty.spacing.toFixed(0)}`,
     `gravity ${GRAVITY}  flap ${FLAP_VELOCITY}  obstacles ${state.obstacles.length}`,
   ];
   ctx.font = '12px monospace';

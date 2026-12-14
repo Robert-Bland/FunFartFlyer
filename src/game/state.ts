@@ -23,7 +23,7 @@ import {
   spawnObstacles,
   type Obstacle,
 } from './obstacles';
-import { applyFlap, applyGravity, tiltForSpeed } from './physics';
+import { applyFlap, applyGravity, easeTilt } from './physics';
 import { createRandom, randomSeed, type Random } from './random';
 
 /**
@@ -41,6 +41,9 @@ export interface Player {
   vy: number;
   /** Where the player was at the previous physics step, for smooth drawing. */
   prevY: number;
+  /** Current lean in radians (eased, see TILT_SPEED). Positive = nose down. */
+  tilt: number;
+  prevTilt: number;
 }
 
 export interface GameState {
@@ -72,7 +75,7 @@ export interface GameState {
 export function createGame(seed: number = randomSeed()): GameState {
   return {
     phase: 'title',
-    player: { y: PLAYER_START_Y, vy: 0, prevY: PLAYER_START_Y },
+    player: { y: PLAYER_START_Y, vy: 0, prevY: PLAYER_START_Y, tilt: 0, prevTilt: 0 },
     obstacles: [],
     score: 0,
     scrollX: 0,
@@ -132,6 +135,8 @@ function restart(state: GameState): void {
   state.player.y = bobY(state.time);
   state.player.prevY = state.player.y;
   state.player.vy = 0;
+  state.player.tilt = 0;
+  state.player.prevTilt = 0;
   state.sinceFlap = Infinity;
   state.obstacles = [];
   state.score = 0;
@@ -146,13 +151,14 @@ export function bobY(time: number): number {
 
 /** The character's current hitboxes (head and body). */
 export function currentHitboxes(state: GameState): Circle[] {
-  return playerHitboxes(PLAYER_X, state.player.y, tiltForSpeed(state.player.vy));
+  return playerHitboxes(PLAYER_X, state.player.y, state.player.tilt);
 }
 
 /** Advances the game by one fixed physics step of dt seconds. */
 export function step(state: GameState, dt: number): void {
   const player = state.player;
   player.prevY = player.y;
+  player.prevTilt = player.tilt;
   state.prevScrollX = state.scrollX;
   for (const o of state.obstacles) o.prevX = o.x;
 
@@ -167,6 +173,7 @@ export function step(state: GameState, dt: number): void {
     case 'ready':
       player.y = bobY(state.time);
       player.vy = 0;
+      player.tilt = 0;
       state.scrollX += START_SPEED * dt;
       break;
 
@@ -174,9 +181,10 @@ export function step(state: GameState, dt: number): void {
       const difficulty = difficultyFor(state.score);
       const distance = difficulty.speed * dt;
       applyGravity(player, dt);
+      player.tilt = easeTilt(player.tilt, player.vy, dt);
       state.scrollX += distance;
       moveObstacles(state.obstacles, distance);
-      spawnObstacles(state.obstacles, difficulty.gap, state.random);
+      spawnObstacles(state.obstacles, difficulty.gap, state.random, difficulty.spacing);
       checkCrash(state);
       if (state.phase === 'playing') {
         const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
@@ -188,6 +196,7 @@ export function step(state: GameState, dt: number): void {
     case 'gameOver':
       // The world stops and the character tumbles down to rest on the ground.
       fallToGround(player, dt);
+      player.tilt = easeTilt(player.tilt, player.vy, dt);
       break;
   }
 }
@@ -200,12 +209,14 @@ function checkCrash(state: GameState): void {
     // Debug mode: keep the character inside the world, and fly through obstacles.
     const sinkIntoGround = Math.max(...circles.map((c) => c.y + c.radius - GROUND_Y));
     const aboveCeiling = Math.max(...circles.map((c) => c.radius - c.y));
+    // Push back inside, and only cancel speed that's heading *into* the edge,
+    // so a fart from the ground still lifts off.
     if (sinkIntoGround >= 0) {
       player.y -= sinkIntoGround;
-      player.vy = 0;
+      player.vy = Math.min(player.vy, 0);
     } else if (aboveCeiling >= 0) {
       player.y += aboveCeiling;
-      player.vy = 0;
+      player.vy = Math.max(player.vy, 0);
     }
     return;
   }

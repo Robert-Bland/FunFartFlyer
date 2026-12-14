@@ -81,11 +81,16 @@ export function pickGapY(previousGapY: number | null, gap: number, random: Rando
  * Adds obstacles until one is waiting beyond the spawn line. The first one of a
  * run goes FIRST_OBSTACLE_DISTANCE ahead of the character for a warm-up.
  */
-export function spawnObstacles(obstacles: Obstacle[], gap: number, random: Random): void {
+export function spawnObstacles(
+  obstacles: Obstacle[],
+  gap: number,
+  random: Random,
+  spacing: number = OBSTACLE_SPACING,
+): void {
   for (;;) {
     const last = obstacles[obstacles.length - 1];
     if (last && last.x >= SPAWN_AHEAD_X) return;
-    const x = last ? last.x + OBSTACLE_SPACING : PLAYER_X + FIRST_OBSTACLE_DISTANCE;
+    const x = last ? last.x + spacing : PLAYER_X + FIRST_OBSTACLE_DISTANCE;
     const gapY = pickGapY(last ? last.gapY : null, gap, random);
     obstacles.push({ x, prevX: x, gapY, gap, passed: false });
   }
