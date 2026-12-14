@@ -181,13 +181,17 @@ purchases, auto face detection, native app builds.
   the same everywhere. Leftover space is filled with background, never stretched.
 - The fixed timestep loop blends drawing between physics steps (interpolation)
   so motion looks smooth on 120Hz screens.
-- Difficulty increases gradually with score: scroll speed up a little, gaps
-  narrower a little, both with sensible caps so the game never becomes impossible.
+- Difficulty increases gradually with obstacles cleared (not the score, so beans
+  are a pure reward and never make the game harder): scroll speed up a little,
+  gaps narrower a little, both with sensible caps so the game never becomes
+  impossible. At high speed, obstacles spread out to keep a minimum time between
+  them. Keep a test that a robot player survives at maximum difficulty.
   Put all tuning numbers (gravity, thrust, speed, gap sizes, spawn rates, golden
   bean chance, difficulty curve) in one `config.ts` file with comments, so Bobby
   can tweak feel without hunting through code.
 - Hitboxes should be slightly smaller than the drawn shapes. Near misses should
-  feel lucky, never unfair.
+  feel lucky, never unfair. Collectibles (beans) are the opposite: their pickup
+  reach is slightly bigger than the drawing, so grazing one still counts.
 - Use a fixed timestep game loop so physics behave the same on 60Hz and 120Hz
   screens.
 - After "tap to start," the character bobs in place and gravity doesn't kick in

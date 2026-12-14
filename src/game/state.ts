@@ -5,7 +5,6 @@ import {
   PLAYER_START_Y,
   PLAYER_X,
   RESTART_DELAY,
-  SPACING_LOOKAHEAD_POINTS,
   START_SPEED,
 } from '../config';
 import {
@@ -16,6 +15,7 @@ import {
   playerHitboxes,
   type Circle,
 } from './collision';
+import { beanPoints, collectBeans, makeBean, moveBeans, type Bean } from './beans';
 import { difficultyFor } from './difficulty';
 import {
   moveObstacles,
@@ -25,6 +25,7 @@ import {
   type Obstacle,
 } from './obstacles';
 import { applyFlap, applyGravity, easeTilt } from './physics';
+import { agePopups, type Popup } from './popups';
 import { createRandom, randomSeed, type Random } from './random';
 
 /**
@@ -52,8 +53,18 @@ export interface GameState {
   player: Player;
   /** Toilets and toilet paper currently in the world, left to right. */
   obstacles: Obstacle[];
-  /** Points this run: +1 per obstacle cleared. */
+  /** Beans waiting to be collected, left to right. */
+  beans: Bean[];
+  /** Floating "+2" / "+5" labels from collected beans. */
+  popups: Popup[];
+  /** Points this run: +1 per obstacle cleared, plus bean points. */
   score: number;
+  /** Obstacles cleared this run. This (not the score) drives difficulty. */
+  cleared: number;
+  /** Beans collected this run. */
+  beansCollected: number;
+  /** Seconds since the score last went up. Used for the score's little bounce. */
+  sinceScore: number;
   /** How far the world has scrolled, in units. Drawing uses it for movement. */
   scrollX: number;
   prevScrollX: number;
@@ -78,7 +89,12 @@ export function createGame(seed: number = randomSeed()): GameState {
     phase: 'title',
     player: { y: PLAYER_START_Y, vy: 0, prevY: PLAYER_START_Y, tilt: 0, prevTilt: 0 },
     obstacles: [],
+    beans: [],
+    popups: [],
     score: 0,
+    cleared: 0,
+    beansCollected: 0,
+    sinceScore: Infinity,
     scrollX: 0,
     prevScrollX: 0,
     phaseTime: 0,
@@ -140,7 +156,12 @@ function restart(state: GameState): void {
   state.player.prevTilt = 0;
   state.sinceFlap = Infinity;
   state.obstacles = [];
+  state.beans = [];
+  state.popups = [];
   state.score = 0;
+  state.cleared = 0;
+  state.beansCollected = 0;
+  state.sinceScore = Infinity;
   state.random = createRandom(randomSeed());
   enterPhase(state, 'ready');
 }
@@ -162,12 +183,15 @@ export function step(state: GameState, dt: number): void {
   player.prevTilt = player.tilt;
   state.prevScrollX = state.scrollX;
   for (const o of state.obstacles) o.prevX = o.x;
+  for (const bean of state.beans) bean.prevX = bean.x;
 
   if (state.phase === 'paused') return;
 
   state.time += dt;
   state.phaseTime += dt;
   state.sinceFlap += dt;
+  state.sinceScore += dt;
+  agePopups(state.popups, dt);
 
   switch (state.phase) {
     case 'title':
@@ -179,19 +203,16 @@ export function step(state: GameState, dt: number): void {
       break;
 
     case 'playing': {
-      const difficulty = difficultyFor(state.score);
-      const distance = difficulty.speed * dt;
+      const distance = difficultyFor(state.cleared).speed * dt;
       applyGravity(player, dt);
       player.tilt = easeTilt(player.tilt, player.vy, dt);
       state.scrollX += distance;
       moveObstacles(state.obstacles, distance);
-      // Spacing uses the (faster) speed you'll have by the time you get there.
-      const futureSpacing = difficultyFor(state.score + SPACING_LOOKAHEAD_POINTS).spacing;
-      spawnObstacles(state.obstacles, difficulty.gap, state.random, futureSpacing);
+      moveBeans(state.beans, distance);
+      spawnWithBeans(state);
       checkCrash(state);
       if (state.phase === 'playing') {
-        const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
-        state.score += scorePassed(state.obstacles, rearX);
+        collectAndScore(state);
       }
       break;
     }
@@ -202,6 +223,36 @@ export function step(state: GameState, dt: number): void {
       player.tilt = easeTilt(player.tilt, player.vy, dt);
       break;
   }
+}
+
+/** Adds obstacles ahead as needed, each with a chance of a bean. */
+function spawnWithBeans(state: GameState): void {
+  const created = spawnObstacles(state.obstacles, state.random, state.cleared);
+  for (const obstacle of created) {
+    const previous = state.obstacles[state.obstacles.indexOf(obstacle) - 1];
+    const bean = makeBean(obstacle, previous, state.random);
+    if (bean) state.beans.push(bean);
+  }
+}
+
+/** Picks up touched beans and counts obstacles that are now behind the character. */
+function collectAndScore(state: GameState): void {
+  const circles = currentHitboxes(state);
+  const before = state.score;
+
+  for (const bean of collectBeans(state.beans, circles)) {
+    const points = beanPoints(bean.kind);
+    state.score += points;
+    state.beansCollected++;
+    state.popups.push({ x: bean.x, y: bean.y, text: `+${points}`, golden: bean.kind === 'golden', age: 0 });
+  }
+
+  const rearX = Math.min(...circles.map((c) => c.x - c.radius));
+  const cleared = scorePassed(state.obstacles, rearX);
+  state.cleared += cleared;
+  state.score += cleared;
+
+  if (state.score > before) state.sinceScore = 0;
 }
 
 function checkCrash(state: GameState): void {

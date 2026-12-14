@@ -5,7 +5,6 @@ import {
   MIN_PAPER_LENGTH,
   MIN_WATER_HEIGHT,
   OBSTACLE_HITBOX_INSET,
-  OBSTACLE_SPACING,
   PAPER_WIDTH,
   PLAYER_X,
   TOILET_HEIGHT,
@@ -15,6 +14,7 @@ import {
   WORLD_WIDTH,
 } from '../config';
 import type { Box } from './collision';
+import { difficultyFor } from './difficulty';
 import type { Random } from './random';
 
 /**
@@ -22,6 +22,8 @@ import type { Random } from './random';
  * from the ground, with a gap between them to fly through.
  */
 export interface Obstacle {
+  /** Which obstacle of the run this is: 0 for the first, 1 for the next... */
+  index: number;
   /** Horizontal center, in world units. */
   x: number;
   /** Where x was at the previous physics step, for smooth drawing. */
@@ -78,21 +80,27 @@ export function pickGapY(previousGapY: number | null, gap: number, random: Rando
 }
 
 /**
- * Adds obstacles until one is waiting beyond the spawn line. The first one of a
- * run goes FIRST_OBSTACLE_DISTANCE ahead of the character for a warm-up.
+ * Adds obstacles until one is waiting beyond the spawn line, and returns the
+ * new ones. The first one of a run goes FIRST_OBSTACLE_DISTANCE ahead of the
+ * character for a warm-up.
+ *
+ * Difficulty follows obstacles cleared, so obstacle number n is reached with
+ * about n obstacles cleared. That means its gap size and its distance from the
+ * previous one can be set exactly from difficultyFor(n), even though it's
+ * created a few obstacles early.
  */
-export function spawnObstacles(
-  obstacles: Obstacle[],
-  gap: number,
-  random: Random,
-  spacing: number = OBSTACLE_SPACING,
-): void {
+export function spawnObstacles(obstacles: Obstacle[], random: Random, firstIndex = 0): Obstacle[] {
+  const created: Obstacle[] = [];
   for (;;) {
     const last = obstacles[obstacles.length - 1];
-    if (last && last.x >= SPAWN_AHEAD_X) return;
+    if (last && last.x >= SPAWN_AHEAD_X) return created;
+    const index = last ? last.index + 1 : firstIndex;
+    const { gap, spacing } = difficultyFor(index);
     const x = last ? last.x + spacing : PLAYER_X + FIRST_OBSTACLE_DISTANCE;
     const gapY = pickGapY(last ? last.gapY : null, gap, random);
-    obstacles.push({ x, prevX: x, gapY, gap, passed: false });
+    const obstacle: Obstacle = { index, x, prevX: x, gapY, gap, passed: false };
+    obstacles.push(obstacle);
+    created.push(obstacle);
   }
 }
 
@@ -106,10 +114,11 @@ export function moveObstacles(obstacles: Obstacle[], distance: number): void {
 }
 
 /**
- * Marks obstacles the character has fully passed and returns how many points
- * that earned. "Fully passed" means the obstacle's right edge is behind the
- * rearmost part of the character's hitboxes, so you can't score and then
- * still bump into the same toilet.
+ * Marks obstacles the character has fully passed and returns how many were
+ * cleared (each is worth 1 point and counts toward difficulty). "Fully
+ * passed" means the obstacle's right edge is behind the rearmost part of the
+ * character's hitboxes, so you can't score and then still bump into the same
+ * toilet.
  */
 export function scorePassed(obstacles: Obstacle[], playerRearX: number): number {
   let points = 0;

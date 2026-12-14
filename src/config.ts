@@ -68,22 +68,25 @@ export const BODY_HITBOX_OFFSET_X = -0.75;
 export const BODY_HITBOX_OFFSET_Y = 0.85;
 export const BODY_HITBOX_RADIUS = 0.42;
 
-// ---- Difficulty (gets harder as the score goes up) ----
+// ---- Difficulty (gets harder with each obstacle cleared) ----
+// Difficulty follows obstacles cleared, not the score, so beans are a pure
+// reward: grabbing them never makes the game harder.
 
 /** Scroll speed at the start of a run, in units per second. */
 export const START_SPEED = 130;
-/** Extra speed for each point scored. */
-export const SPEED_PER_POINT = 2.2;
+/** Extra speed for each obstacle cleared. */
+export const SPEED_PER_OBSTACLE = 3.7;
 /**
  * Speed never goes above this, so the game stays playable. With the numbers
- * above, top speed arrives at score 100: (350 - 130) / 2.2 = 100.
+ * above, top speed arrives after about 60 obstacles: (350 - 130) / 3.7 = 59.5.
+ * With beans that's up to about 140 points (if you grab every bean).
  */
 export const MAX_SPEED = 350;
 
 /** Height of the gap between toilet paper and water at the start of a run. */
 export const START_GAP = 190;
-/** How much the gap shrinks for each point scored. */
-export const GAP_PER_POINT = 1.5;
+/** How much the gap shrinks for each obstacle cleared. */
+export const GAP_PER_OBSTACLE = 1.5;
 /** The gap never gets smaller than this. (The head hitbox is 36 units tall.) */
 export const MIN_GAP = 140;
 
@@ -100,13 +103,6 @@ export const OBSTACLE_SPACING = 230;
  * lower gap, and the game would become impossible. Kicks in above speed ~220.
  */
 export const MIN_SECONDS_BETWEEN_OBSTACLES = 1.05;
-/**
- * Obstacles are created off screen, a few obstacles before you reach them, and
- * the game speeds up in the meantime. So their spacing is worked out for the
- * speed you'll have this many points from now. Raise it if bigger point jumps
- * (like golden beans) arrive.
- */
-export const SPACING_LOOKAHEAD_POINTS = 8;
 /**
  * How far ahead of the character the first obstacle appears when a run starts.
  * At the starting speed this is about 4 seconds of warm-up flying.
@@ -133,6 +129,42 @@ export const TOILET_RIM_HEIGHT = 44;
 export const WATER_WIDTH = 30;
 /** Width of the hanging toilet paper sheet. */
 export const PAPER_WIDTH = 40;
+
+// ---- Beans ----
+
+/** Points for a regular bean. */
+export const BEAN_POINTS = 2;
+/** Points for a golden bean. */
+export const GOLDEN_BEAN_POINTS = 5;
+/** Chance (0 to 1) that an obstacle comes with a bean. */
+export const BEAN_CHANCE = 0.6;
+/** Chance that a bean is golden instead of regular. */
+export const GOLDEN_BEAN_CHANCE = 0.1;
+/**
+ * Chance that a regular bean sits halfway between two obstacles (at a height
+ * between their gaps) instead of inside a gap. Golden beans are always in a gap.
+ */
+export const BEAN_BETWEEN_CHANCE = 0.3;
+/**
+ * Beans in a gap stay at least this far from the gap's top and bottom edges,
+ * so grabbing one never forces you into the paper or the water.
+ */
+export const BEAN_EDGE_MARGIN = 40;
+/**
+ * Regular beans sit near the middle of the gap: at most this fraction of the
+ * allowed range away from the center. Golden beans sit further out (riskier,
+ * but always inside the safe range).
+ */
+export const REGULAR_BEAN_SPREAD = 0.4;
+/** Drawn size of a bean (half its width). */
+export const BEAN_RADIUS = 11;
+/**
+ * Pickup reach. Bigger than the drawing on purpose (the opposite of obstacles):
+ * grazing a bean should still count, so near misses feel lucky.
+ */
+export const BEAN_PICKUP_RADIUS = 17;
+/** How long the floating "+2" / "+5" stays on screen, in seconds. */
+export const POPUP_TIME = 0.8;
 
 // ---- Scrolling ----
 /** Clouds move slower than the ground, which makes them look far away. */
