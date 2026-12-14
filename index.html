@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover lets the game reach under the iPhone notch; we then keep
+         buttons out of it using the safe-area insets in CSS. Disabling user scaling
+         stops double-tap zoom while kids are tapping fast. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#7ec8f0" />
+    <title>Fun Fart Flyer</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" aria-label="Fun Fart Flyer game"></canvas>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
