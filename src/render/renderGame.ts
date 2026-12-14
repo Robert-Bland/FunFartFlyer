@@ -110,6 +110,8 @@ export function renderGame(
       break;
     case 'gameOver':
       drawGameOver(ctx, state.phaseTime, state.score);
+      // Switch who's flying between runs without going back to the start.
+      drawFacesButton(ctx, options.flyerName);
       break;
   }
 

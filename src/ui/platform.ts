@@ -1,9 +1,4 @@
 /**
- * True on iPhones and iPads. iPads say they're a Mac in their user agent, so
- * they're recognised as "a Mac with a touch screen".
- * Used only for the iPhone-specific silent switch hint.
- */
-/**
  * True when the game was opened from a home-screen icon (installed) rather
  * than in a browser tab. iPhones report this their own way (navigator.standalone).
  */
@@ -19,6 +14,11 @@ export function installHowTo(isApple: boolean): string {
     : 'In Chrome, tap the ⋮ menu, then "Add to Home screen" or "Install app".';
 }
 
+/**
+ * True on iPhones and iPads. iPads say they're a Mac in their user agent, so
+ * they're recognised as "a Mac with a touch screen".
+ * Used for the iPhone-specific hints (silent switch, installing).
+ */
 export function isAppleTouchDevice(
   userAgent: string = navigator.userAgent,
   maxTouchPoints: number = navigator.maxTouchPoints,

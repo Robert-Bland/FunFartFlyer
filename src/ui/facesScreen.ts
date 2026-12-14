@@ -18,6 +18,34 @@ export function openFacesScreen(selectedId: string | null, onClose: (selectedId:
   markAsOverlay(overlay);
   document.body.append(overlay);
 
+  // The finger that tapped "Faces" is still on the screen when this opens, and
+  // phones send a "click" when it lifts. Without this, that click could land on
+  // whatever is now under the finger (a face, or the camera button).
+  const openedAt = performance.now();
+  overlay.addEventListener(
+    'click',
+    (event) => {
+      if (performance.now() - openedAt < 450) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true,
+  );
+
+  /** True while a save, rename or delete is running, so extra taps are ignored. */
+  let busy = false;
+  const whileBusy = async (work: () => Promise<void>): Promise<void> => {
+    if (busy) return;
+    busy = true;
+    try {
+      await work();
+    } finally {
+      busy = false;
+    }
+  };
+  let closed = false;
+
   let selected = selectedId;
   let faces: FaceRecord[] = [];
   /** Picture addresses made for thumbnails, freed when the list is rebuilt or closed. */
@@ -29,6 +57,8 @@ export function openFacesScreen(selectedId: string | null, onClose: (selectedId:
   };
 
   const close = (): void => {
+    if (closed || busy) return;
+    closed = true;
     freeThumbs();
     overlay.remove();
     onClose(selected);
@@ -108,7 +138,9 @@ export function openFacesScreen(selectedId: string | null, onClose: (selectedId:
     if (isSelected) card.prepend(el('span', { className: 'flying', textContent: 'Flying!' }));
 
     const pick = (): void => {
+      if (busy) return;
       selected = id;
+      freeThumbs();
       show(buildList());
     };
     card.addEventListener('click', pick);
@@ -126,11 +158,11 @@ export function openFacesScreen(selectedId: string | null, onClose: (selectedId:
       remove.setAttribute('aria-label', `Delete ${name}`);
       rename.addEventListener('click', (event) => {
         event.stopPropagation(); // don't also pick the face
-        void renameFace(id, name);
+        void whileBusy(() => renameFace(id, name));
       });
       remove.addEventListener('click', (event) => {
         event.stopPropagation();
-        void removeFace(id, name);
+        void whileBusy(() => removeFace(id, name));
       });
       card.append(el('div', { className: 'face-tools' }, [rename, remove]));
     }
@@ -171,7 +203,7 @@ export function openFacesScreen(selectedId: string | null, onClose: (selectedId:
     show(
       createCropView(
         photo,
-        (square) => void finishAdding(photo, square),
+        (square) => whileBusy(() => finishAdding(photo, square)),
         () => void showList(),
       ),
     );
@@ -182,6 +214,14 @@ export function openFacesScreen(selectedId: string | null, onClose: (selectedId:
     const typed = await askText("What's this flyer's name?", suggestion, MAX_FACE_NAME_LENGTH);
     if (typed === null) return; // stay on the crop screen to adjust or go back
     try {
+      // Check the limit again right before saving, in case faces were added
+      // meanwhile (for example in another tab).
+      faces = await listFaces();
+      if (!canAddFace(faces.length)) {
+        await tell(`You already have ${MAX_FACES} faces. Delete one to add a new one.`);
+        await showList();
+        return;
+      }
       const image = await cropToFace(photo, square);
       const face: FaceRecord = { id: newFaceId(), name: cleanName(typed, suggestion), createdAt: Date.now(), image };
       await saveFace(face);

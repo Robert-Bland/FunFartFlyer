@@ -30,7 +30,21 @@ function openDb(): Promise<IDBDatabase> {
       request.onupgradeneeded = () => {
         request.result.createObjectStore(STORE, { keyPath: 'id' });
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        // iPhones can drop the database connection while the app is in the
+        // background. Forget it when that happens, so the next call reconnects
+        // instead of failing until the page is reloaded.
+        const forget = (): void => {
+          dbPromise = null;
+        };
+        db.onclose = forget;
+        db.onversionchange = () => {
+          db.close();
+          forget();
+        };
+        resolve(db);
+      };
       request.onerror = () => reject(request.error ?? new Error('Could not open face storage.'));
     });
     // If opening failed, let the next call try again instead of failing forever.
@@ -43,9 +57,17 @@ function openDb(): Promise<IDBDatabase> {
 
 /** Runs one request in a transaction and waits for it to finish. */
 async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await openDb();
+  let db = await openDb();
+  let transaction: IDBTransaction;
+  try {
+    transaction = db.transaction(STORE, mode);
+  } catch {
+    // The connection went stale without telling us: reconnect once and retry.
+    dbPromise = null;
+    db = await openDb();
+    transaction = db.transaction(STORE, mode);
+  }
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE, mode);
     const request = work(transaction.objectStore(STORE));
     // Wait for the whole transaction, so a save is really written before we say so.
     transaction.oncomplete = () => resolve(request.result);

@@ -18,7 +18,7 @@ import { el } from './dom';
  */
 export function createCropView(
   photo: HTMLCanvasElement,
-  onUse: (square: SourceSquare) => void,
+  onUse: (square: SourceSquare) => Promise<void>,
   onBack: () => void,
 ): HTMLElement {
   const viewSize = Math.min(window.innerWidth - 48, 340);
@@ -144,7 +144,15 @@ export function createCropView(
   const back = el('button', { className: 'big-button', textContent: 'Back', type: 'button' });
   const use = el('button', { className: 'big-button primary', textContent: 'Use this face', type: 'button' });
   back.addEventListener('click', onBack);
-  use.addEventListener('click', () => onUse(cropSourceSquare(state)));
+  use.addEventListener('click', () => {
+    // Ignore extra taps while this one is being handled, so a double tap
+    // can't save the same face twice.
+    if (use.disabled) return;
+    use.disabled = true;
+    void onUse(cropSourceSquare(state)).finally(() => {
+      use.disabled = false;
+    });
+  });
 
   draw();
   return el('div', { className: 'panel' }, [

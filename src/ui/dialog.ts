@@ -22,6 +22,9 @@ export function askYesNo(message: string, yesText: string, noText: string): Prom
     };
     yes.addEventListener('click', () => finish(true));
     no.addEventListener('click', () => finish(false));
+    backdrop.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') finish(false);
+    });
     document.body.append(backdrop);
     // Start on "no", so a stray Enter key never deletes anything.
     no.focus();
@@ -58,6 +61,9 @@ export function askText(message: string, initial: string, maxLength: number): Pr
       finish(input.value);
     });
     cancel.addEventListener('click', () => finish(null));
+    backdrop.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') finish(null);
+    });
     document.body.append(backdrop);
     input.focus();
     input.select();

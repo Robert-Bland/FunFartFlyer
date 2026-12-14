@@ -6,7 +6,7 @@ import { FACE_EYE_X, FACE_EYE_Y, FACE_MOUTH_WIDTH, FACE_MOUTH_Y, PLAYER_RADIUS }
  * `squeeze` goes from 1 (just farted) down to 0 (relaxed). While it's above 0
  * the face scrunches up and the head shakes a little.
  *
- * ace is the player's photo, or null for the built-in cartoon face.
+ * `face` is the player's photo, or null for the built-in cartoon face.
  */
 export function drawCharacter(
   ctx: CanvasRenderingContext2D,

@@ -35,28 +35,41 @@ let flyerName = DEFAULT_FACE_NAME;
 // While the face screens are open, the game ignores taps and keys.
 let facesOpen = false;
 
+/** Counts loadFlyer calls, so a slow older load never overwrites a newer one. */
+let flyerLoadCount = 0;
+
 /** Loads the chosen face from storage. Falls back to the cartoon face on any problem. */
 async function loadFlyer(): Promise<void> {
+  const thisLoad = ++flyerLoadCount;
   const id = settings.selectedFaceId;
   let image: HTMLImageElement | null = null;
   let name = DEFAULT_FACE_NAME;
+  let faceIsGone = false;
   if (id) {
     try {
       const face = await getFace(id);
       if (face) {
         image = await blobToImage(face.image);
         name = face.name;
+      } else {
+        faceIsGone = true;
       }
     } catch {
+      // A storage hiccup: fly as the cartoon face this time, but keep the choice.
       image = null;
     }
+  }
+  if (thisLoad !== flyerLoadCount) {
+    // A newer load started meanwhile and will set the face; throw this one away.
+    if (image) URL.revokeObjectURL(image.src);
+    return;
   }
   // Free the old picture's memory before swapping in the new one.
   if (faceImage) URL.revokeObjectURL(faceImage.src);
   faceImage = image;
   flyerName = name;
-  if (id && !image) {
-    // The saved choice is gone (deleted or storage cleared): use the cartoon face.
+  if (faceIsGone) {
+    // The saved face really was deleted (or storage cleared): use the cartoon face.
     settings.selectedFaceId = null;
     saveSettings(window.localStorage, settings);
   }
@@ -122,7 +135,7 @@ setupInput(canvas, (x, y) => cssToWorld(layout, x, y), {
       toggleMute();
       return;
     }
-    if (state.phase === 'title' && isInside(FACES_BUTTON, x, y)) {
+    if ((state.phase === 'title' || state.phase === 'gameOver') && isInside(FACES_BUTTON, x, y)) {
       openFaces();
       return;
     }

@@ -36,8 +36,20 @@ export async function blobToImage(blob: Blob): Promise<HTMLImageElement> {
   try {
     await image.decode();
   } catch (error) {
-    URL.revokeObjectURL(url);
-    throw error;
+    // Some Safari versions refuse decode() for very large photos even though
+    // the picture loads fine, so wait for a normal load before giving up.
+    const loaded = await new Promise<boolean>((resolve) => {
+      if (image.complete) {
+        resolve(image.naturalWidth > 0);
+        return;
+      }
+      image.onload = () => resolve(true);
+      image.onerror = () => resolve(false);
+    });
+    if (!loaded) {
+      URL.revokeObjectURL(url);
+      throw error;
+    }
   }
   return image;
 }
