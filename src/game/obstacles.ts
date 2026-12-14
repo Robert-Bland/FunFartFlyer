@@ -115,9 +115,10 @@ export function moveObstacles(obstacles: Obstacle[], distance: number): void {
 
 /**
  * Marks obstacles the character has fully passed and returns how many were
- * cleared (each is worth 1 point and counts toward difficulty). "Fully passed" means the obstacle's right edge is behind the
- * rearmost part of the character's hitboxes, so you can't score and then
- * still bump into the same toilet.
+ * cleared (each is worth 1 point and counts toward difficulty). "Fully
+ * passed" means the obstacle's right edge is behind the rearmost part of the
+ * character's hitboxes, so you can't score and then still bump into the same
+ * toilet.
  */
 export function scorePassed(obstacles: Obstacle[], playerRearX: number): number {
   let points = 0;

@@ -6,6 +6,7 @@ import {
   GOLDEN_BEAN_CHANCE,
   GOLDEN_BEAN_POINTS,
   BEAN_POINTS,
+  MAX_TILT,
   MIN_GAP,
   PLAYER_X,
   START_GAP,
@@ -19,8 +20,8 @@ import {
   touchesBean,
   type Bean,
 } from './beans';
-import { playerHitboxes } from './collision';
-import { DESPAWN_X, gapBottom, gapTop, type Obstacle } from './obstacles';
+import { circleHitsBox, playerHitboxes } from './collision';
+import { DESPAWN_X, gapBottom, gapTop, obstacleHitboxes, type Obstacle } from './obstacles';
 import { createRandom } from './random';
 
 function obstacle(x: number, gapY: number, gap = START_GAP): Obstacle {
@@ -54,6 +55,21 @@ describe('placing beans', () => {
         // The whole drawn bean is inside the gap with room to spare.
         expect(b.y - BEAN_RADIUS).toBeGreaterThan(gapTop(o) + 20);
         expect(b.y + BEAN_RADIUS).toBeLessThan(gapBottom(o) - 20);
+      }
+    }
+  });
+
+  it('flying right through the riskiest bean spot never touches the obstacle', () => {
+    // Worst case: smallest gap, bean as far from the center as allowed, and the
+    // character centered on the bean while tilted any way it can tilt.
+    const o = obstacle(PLAYER_X, 300, MIN_GAP);
+    const boxes = obstacleHitboxes(o);
+    for (const side of [-1, 1]) {
+      const beanY = o.gapY + side * safeBeanOffset(MIN_GAP);
+      for (const tilt of [-MAX_TILT, 0, MAX_TILT]) {
+        const circles = playerHitboxes(PLAYER_X, beanY, tilt);
+        const hit = circles.some((c) => boxes.some((box) => circleHitsBox(c, box)));
+        expect(hit, `side ${side}, tilt ${tilt}`).toBe(false);
       }
     }
   });

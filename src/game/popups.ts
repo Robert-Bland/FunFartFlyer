@@ -1,6 +1,10 @@
 import { POPUP_TIME } from '../config';
 
-/** A floating "+2" or "+5" that drifts up and fades after collecting a bean. */
+/**
+ * A floating "+2" or "+5" that drifts up and fades after collecting a bean.
+ * It stays where the bean was collected (it doesn't scroll with the world), so
+ * it hovers near the character where the player is already looking.
+ */
 export interface Popup {
   x: number;
   y: number;

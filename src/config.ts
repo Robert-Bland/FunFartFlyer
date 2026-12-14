@@ -79,7 +79,7 @@ export const SPEED_PER_OBSTACLE = 3.7;
 /**
  * Speed never goes above this, so the game stays playable. With the numbers
  * above, top speed arrives after about 60 obstacles: (350 - 130) / 3.7 = 59.5.
- * With beans that's usually somewhere around 140 points.
+ * With beans that's up to about 140 points (if you grab every bean).
  */
 export const MAX_SPEED = 350;
 

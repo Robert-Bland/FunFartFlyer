@@ -12,6 +12,7 @@ import {
   TOILET_WIDTH,
 } from '../config';
 import { circleHitsBox } from './collision';
+import { difficultyFor } from './difficulty';
 import {
   DESPAWN_X,
   SPAWN_AHEAD_X,
@@ -65,6 +66,18 @@ describe('spawning', () => {
     const y = pickGapY(limits.max + 100, MIN_GAP, createRandom(3));
     expect(y).toBeLessThanOrEqual(limits.max);
     expect(y).toBeGreaterThanOrEqual(limits.min);
+  });
+
+  it("each obstacle's gap and spacing come from the difficulty for its number", () => {
+    const obstacles: Obstacle[] = [];
+    spawnObstacles(obstacles, createRandom(2), 50);
+    expect(obstacles[0]!.index).toBe(50);
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i]!;
+      expect(o.index).toBe(50 + i);
+      expect(o.gap).toBe(difficultyFor(o.index).gap);
+      if (i > 0) expect(o.x - obstacles[i - 1]!.x).toBeCloseTo(difficultyFor(o.index).spacing);
+    }
   });
 
   it('the same seed gives the same run', () => {
