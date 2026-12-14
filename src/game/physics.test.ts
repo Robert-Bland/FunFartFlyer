@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FLAP_VELOCITY, MAX_FALL_SPEED, MAX_TILT } from '../config';
-import { applyFlap, applyGravity, tiltForSpeed } from './physics';
+import { applyFlap, applyGravity, easeTilt, tiltForSpeed } from './physics';
 
 describe('physics', () => {
   it('gravity makes a resting body fall', () => {
@@ -24,6 +24,16 @@ describe('physics', () => {
     expect(slow.vy).toBe(FLAP_VELOCITY);
     expect(fast.vy).toBe(FLAP_VELOCITY);
     expect(FLAP_VELOCITY).toBeLessThan(0); // negative is up
+  });
+
+  it('tilt changes gradually, not all at once', () => {
+    const step = 1 / 120;
+    const afterOneStep = easeTilt(MAX_TILT, FLAP_VELOCITY, step);
+    expect(afterOneStep).toBeLessThan(MAX_TILT);
+    expect(afterOneStep).toBeGreaterThan(0); // nowhere near nose-up yet
+    let tilt = MAX_TILT;
+    for (let i = 0; i < 120; i++) tilt = easeTilt(tilt, FLAP_VELOCITY, step);
+    expect(tilt).toBeCloseTo(-MAX_TILT); // gets there within a second
   });
 
   it('tilt stays within limits', () => {

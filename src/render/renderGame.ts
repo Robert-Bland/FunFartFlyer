@@ -1,5 +1,4 @@
 import { FLAP_POSE_TIME, PLAYER_X } from '../config';
-import { tiltForSpeed } from '../game/physics';
 import type { GameState } from '../game/state';
 import { drawBackground } from './drawBackground';
 import { drawCharacter } from './drawCharacter';
@@ -61,9 +60,8 @@ export function renderGame(
   drawGround(ctx, layout.view, scrollX);
 
   const squeeze = Math.max(0, 1 - state.sinceFlap / FLAP_POSE_TIME);
-  const tilt = state.phase === 'playing' || state.phase === 'gameOver' || state.phase === 'paused'
-    ? tiltForSpeed(state.player.vy)
-    : 0;
+  // The same eased tilt the hitboxes use, blended like the position.
+  const tilt = lerp(state.player.prevTilt, state.player.tilt, alpha);
   drawCharacter(ctx, PLAYER_X, playerY, tilt, squeeze, state.time);
 
   switch (state.phase) {
@@ -89,6 +87,6 @@ export function renderGame(
   if (options.debug) {
     // Obstacles all move together, so the scroll blend tells us how far their
     // drawn positions are behind their physics positions this frame.
-    drawDebug(ctx, state, playerY, state.scrollX - scrollX, options.fps, layout.view);
+    drawDebug(ctx, state, playerY, tilt, state.scrollX - scrollX, options.fps, layout.view);
   }
 }

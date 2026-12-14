@@ -2,14 +2,24 @@ import { describe, expect, it } from 'vitest';
 import {
   BOB_HEIGHT,
   GROUND_Y,
+  PAPER_WIDTH,
   HITBOX_SCALE,
+  MIN_SECONDS_BETWEEN_OBSTACLES,
   PLAYER_RADIUS,
   PLAYER_START_Y,
   PLAYER_X,
   RESTART_DELAY,
 } from '../config';
 import { STEP_SECONDS } from './loop';
-import { bobY, createGame, pause, pressAction, step, type GameState } from './state';
+import {
+  bobY,
+  createGame,
+  currentHitboxes,
+  pause,
+  pressAction,
+  step,
+  type GameState,
+} from './state';
 
 /** Runs the game forward by roughly `seconds`. */
 function run(state: GameState, seconds: number): void {
@@ -98,11 +108,14 @@ describe('game flow', () => {
 /**
  * A simple robot player: flap whenever we're below the next gap's center and
  * falling. Used to prove the game can actually be played, even at max difficulty.
+ * Like a person, it aims for the next gap as soon as its back has cleared the
+ * current water column and paper (not the whole toilet).
  */
 function autopilot(state: GameState, seconds: number): void {
   const steps = Math.round(seconds / STEP_SECONDS);
   for (let i = 0; i < steps && state.phase === 'playing'; i++) {
-    const next = state.obstacles.find((o) => !o.passed);
+    const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
+    const next = state.obstacles.find((o) => o.x + PAPER_WIDTH / 2 > rearX);
     const targetY = next ? next.gapY + 15 : 300;
     if (state.player.y > targetY && state.player.vy > 0) pressAction(state);
     step(state, STEP_SECONDS);
@@ -145,6 +158,33 @@ describe('obstacles in a run', () => {
       autopilot(state, 30);
       expect(state.phase, `seed ${seed}`).toBe('playing');
       expect(state.score).toBeGreaterThan(1020);
+    }
+  });
+
+  it('while speeding up, obstacles still arrive at least the minimum time apart', () => {
+    for (const seed of [1, 2, 3]) {
+      const state = createGame(seed);
+      pressAction(state);
+      pressAction(state);
+      state.score = 25; // just before spacing starts to grow
+      const arrivals: number[] = [];
+      const steps = Math.round(40 / STEP_SECONDS);
+      for (let i = 0; i < steps && state.phase === 'playing'; i++) {
+        const before = state.obstacles.map((o) => o.x);
+        const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
+        const next = state.obstacles.find((o) => o.x + PAPER_WIDTH / 2 > rearX);
+        if (state.player.y > (next ? next.gapY + 15 : 300) && state.player.vy > 0) pressAction(state);
+        step(state, STEP_SECONDS);
+        // Record the moment each obstacle's center crosses the character.
+        state.obstacles.forEach((o, k) => {
+          if (before[k] !== undefined && before[k]! >= PLAYER_X && o.x < PLAYER_X) arrivals.push(state.time);
+        });
+      }
+      expect(state.phase, `seed ${seed}`).toBe('playing');
+      expect(state.score).toBeGreaterThan(50); // went through the whole speed ramp
+      for (let k = 1; k < arrivals.length; k++) {
+        expect(arrivals[k]! - arrivals[k - 1]!).toBeGreaterThanOrEqual(MIN_SECONDS_BETWEEN_OBSTACLES - 0.02);
+      }
     }
   });
 
@@ -208,5 +248,32 @@ describe('debug invincibility', () => {
     run(state, 5);
     expect(state.phase).toBe('playing');
     expect(state.player.y).toBeLessThan(GROUND_Y);
+  });
+
+  it('can fly back up after landing on the ground', () => {
+    const state = startPlaying();
+    state.invincible = true;
+    run(state, 5); // resting on the ground
+    const groundY = state.player.y;
+    pressAction(state);
+    run(state, 0.15);
+    expect(state.player.y).toBeLessThan(groundY - 20);
+  });
+});
+
+describe('flapping near the ground', () => {
+  it('a fart just above the grass escapes instead of crashing', () => {
+    const state = startPlaying();
+    // Fall until about one step from a crash (falling covers ~5.4 units a
+    // step at top speed), then flap.
+    for (let i = 0; i < 2000; i++) {
+      const lowest = Math.max(...currentHitboxes(state).map((c) => c.y + c.radius));
+      if (lowest > GROUND_Y - 8) break;
+      step(state, STEP_SECONDS);
+    }
+    expect(state.phase).toBe('playing');
+    pressAction(state);
+    run(state, 0.3);
+    expect(state.phase).toBe('playing');
   });
 });

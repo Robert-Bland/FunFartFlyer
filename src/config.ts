@@ -45,6 +45,12 @@ export const MAX_FALL_SPEED = 650;
 export const TILT_PER_SPEED = 0.0012;
 /** Most the character can tilt nose-down or nose-up, in radians. */
 export const MAX_TILT = 0.5;
+/**
+ * How fast the tilt can change, in radians per second. Tilting gradually (not
+ * snapping) matters for fairness: the body hitbox swings with the tilt, and a
+ * sudden swing on a fart could push the body into the grass and end the run.
+ */
+export const TILT_SPEED = 5;
 
 // ---- Ready screen bobbing ----
 
@@ -67,9 +73,12 @@ export const BODY_HITBOX_RADIUS = 0.42;
 /** Scroll speed at the start of a run, in units per second. */
 export const START_SPEED = 130;
 /** Extra speed for each point scored. */
-export const SPEED_PER_POINT = 2;
-/** Speed never goes above this, so the game stays playable. */
-export const MAX_SPEED = 200;
+export const SPEED_PER_POINT = 3;
+/**
+ * Speed never goes above this, so the game stays playable. With the numbers
+ * above, top speed arrives at score 50.
+ */
+export const MAX_SPEED = 280;
 
 /** Height of the gap between toilet paper and water at the start of a run. */
 export const START_GAP = 190;
@@ -80,8 +89,24 @@ export const MIN_GAP = 140;
 
 // ---- Obstacles ----
 
-/** Distance between one obstacle and the next. Constant, so faster = more often. */
+/**
+ * Distance between one obstacle and the next at normal speeds. Up to speed ~220
+ * this stays fixed, so going faster means obstacles come more often.
+ */
 export const OBSTACLE_SPACING = 230;
+/**
+ * At high speed, obstacles are spaced out so at least this many seconds pass
+ * between them. Without it, top speed leaves too little time to drop to a much
+ * lower gap, and the game would become impossible. Kicks in above speed ~220.
+ */
+export const MIN_SECONDS_BETWEEN_OBSTACLES = 1.05;
+/**
+ * Obstacles are created off screen, a few obstacles before you reach them, and
+ * the game speeds up in the meantime. So their spacing is worked out for the
+ * speed you'll have this many points from now. Raise it if bigger point jumps
+ * (like golden beans) arrive.
+ */
+export const SPACING_LOOKAHEAD_POINTS = 8;
 /**
  * How far ahead of the character the first obstacle appears when a run starts.
  * At the starting speed this is about 4 seconds of warm-up flying.

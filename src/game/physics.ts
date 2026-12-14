@@ -4,6 +4,7 @@ import {
   MAX_FALL_SPEED,
   MAX_TILT,
   TILT_PER_SPEED,
+  TILT_SPEED,
 } from '../config';
 
 /** The parts of the character that physics cares about. */
@@ -25,8 +26,15 @@ export function applyGravity(body: Body, dt: number): void {
   body.y += body.vy * dt;
 }
 
-/** Nose up when rising, nose down when falling. Purely for looks. */
+/** The tilt the character leans toward: nose up when rising, nose down when falling. */
 export function tiltForSpeed(vy: number): number {
   const tilt = vy * TILT_PER_SPEED;
   return Math.max(-MAX_TILT, Math.min(MAX_TILT, tilt));
+}
+
+/** Moves the current tilt toward the target, but by no more than TILT_SPEED allows. */
+export function easeTilt(current: number, vy: number, dt: number): number {
+  const target = tiltForSpeed(vy);
+  const maxChange = TILT_SPEED * dt;
+  return current + Math.max(-maxChange, Math.min(maxChange, target - current));
 }
