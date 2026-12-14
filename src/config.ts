@@ -174,8 +174,8 @@ export const PUFFS_MAX = 7;
 /** How long a puff lasts before it has faded away, in seconds. */
 export const PUFF_LIFETIME = 0.55;
 /** Puff size when it appears and when it's gone. */
-export const PUFF_START_RADIUS = 5;
-export const PUFF_END_RADIUS = 15;
+export const PUFF_START_RADIUS = 7;
+export const PUFF_END_RADIUS = 18;
 /** How fast puffs shoot backward out of the shorts, in units per second. */
 export const PUFF_SPEED = 90;
 /** Soft cartoon colors: mint and white. Silly, never gross. */

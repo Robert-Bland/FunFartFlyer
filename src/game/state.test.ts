@@ -274,6 +274,65 @@ describe('beans in a run', () => {
   });
 });
 
+describe('sound events', () => {
+  it('leaving the title screen is not a fart', () => {
+    const state = createGame(1);
+    pressAction(state);
+    expect(state.events).toEqual([]);
+  });
+
+  it('every fart records a fart event and puffs out clouds', () => {
+    const state = startPlaying(); // the first flap is a fart too
+    expect(state.events).toEqual(['fart']);
+    expect(state.puffs.length).toBeGreaterThan(0);
+    pressAction(state);
+    expect(state.events).toEqual(['fart', 'fart']);
+  });
+
+  it('beans record bean or goldenBean events', () => {
+    const state = startPlaying();
+    state.events.length = 0;
+    state.beans = [
+      { kind: 'regular', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y },
+      { kind: 'golden', x: PLAYER_X, prevX: PLAYER_X, y: state.player.y },
+    ];
+    step(state, STEP_SECONDS);
+    expect(state.events.sort()).toEqual(['bean', 'goldenBean']);
+  });
+
+  it('a crash records exactly one crash event', () => {
+    const state = startPlaying();
+    state.events.length = 0;
+    run(state, 5);
+    expect(state.phase).toBe('gameOver');
+    expect(state.events).toEqual(['crash']);
+  });
+
+  it('resuming from pause makes no fart', () => {
+    const state = startPlaying();
+    pause(state);
+    state.events.length = 0;
+    pressAction(state);
+    expect(state.phase).toBe('playing');
+    expect(state.events).toEqual([]);
+  });
+
+  it('fart clouds never change where obstacles and beans go', () => {
+    // Same seed, one run farting a lot more: obstacles and beans must match.
+    const calm = createGame(77);
+    const busy = createGame(77);
+    for (const state of [calm, busy]) {
+      pressAction(state);
+      pressAction(state);
+    }
+    for (let i = 0; i < 20; i++) pressAction(busy);
+    step(calm, STEP_SECONDS);
+    step(busy, STEP_SECONDS);
+    expect(busy.obstacles.map((o) => o.gapY)).toEqual(calm.obstacles.map((o) => o.gapY));
+    expect(busy.beans.map((b) => b.y)).toEqual(calm.beans.map((b) => b.y));
+  });
+});
+
 describe('pause', () => {
   it('freezes the character in place', () => {
     const state = startPlaying();
