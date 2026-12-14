@@ -4,6 +4,7 @@ import {
   GROUND_Y,
   PAPER_WIDTH,
   HITBOX_SCALE,
+  MIN_SECONDS_BETWEEN_OBSTACLES,
   PLAYER_RADIUS,
   PLAYER_START_Y,
   PLAYER_X,
@@ -157,6 +158,33 @@ describe('obstacles in a run', () => {
       autopilot(state, 30);
       expect(state.phase, `seed ${seed}`).toBe('playing');
       expect(state.score).toBeGreaterThan(1020);
+    }
+  });
+
+  it('while speeding up, obstacles still arrive at least the minimum time apart', () => {
+    for (const seed of [1, 2, 3]) {
+      const state = createGame(seed);
+      pressAction(state);
+      pressAction(state);
+      state.score = 25; // just before spacing starts to grow
+      const arrivals: number[] = [];
+      const steps = Math.round(40 / STEP_SECONDS);
+      for (let i = 0; i < steps && state.phase === 'playing'; i++) {
+        const before = state.obstacles.map((o) => o.x);
+        const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));
+        const next = state.obstacles.find((o) => o.x + PAPER_WIDTH / 2 > rearX);
+        if (state.player.y > (next ? next.gapY + 15 : 300) && state.player.vy > 0) pressAction(state);
+        step(state, STEP_SECONDS);
+        // Record the moment each obstacle's center crosses the character.
+        state.obstacles.forEach((o, k) => {
+          if (before[k] !== undefined && before[k]! >= PLAYER_X && o.x < PLAYER_X) arrivals.push(state.time);
+        });
+      }
+      expect(state.phase, `seed ${seed}`).toBe('playing');
+      expect(state.score).toBeGreaterThan(50); // went through the whole speed ramp
+      for (let k = 1; k < arrivals.length; k++) {
+        expect(arrivals[k]! - arrivals[k - 1]!).toBeGreaterThanOrEqual(MIN_SECONDS_BETWEEN_OBSTACLES - 0.02);
+      }
     }
   });
 

@@ -5,6 +5,7 @@ import {
   PLAYER_START_Y,
   PLAYER_X,
   RESTART_DELAY,
+  SPACING_LOOKAHEAD_POINTS,
   START_SPEED,
 } from '../config';
 import {
@@ -184,7 +185,9 @@ export function step(state: GameState, dt: number): void {
       player.tilt = easeTilt(player.tilt, player.vy, dt);
       state.scrollX += distance;
       moveObstacles(state.obstacles, distance);
-      spawnObstacles(state.obstacles, difficulty.gap, state.random, difficulty.spacing);
+      // Spacing uses the (faster) speed you'll have by the time you get there.
+      const futureSpacing = difficultyFor(state.score + SPACING_LOOKAHEAD_POINTS).spacing;
+      spawnObstacles(state.obstacles, difficulty.gap, state.random, futureSpacing);
       checkCrash(state);
       if (state.phase === 'playing') {
         const rearX = Math.min(...currentHitboxes(state).map((c) => c.x - c.radius));

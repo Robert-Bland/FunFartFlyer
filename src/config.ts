@@ -89,7 +89,10 @@ export const MIN_GAP = 140;
 
 // ---- Obstacles ----
 
-/** Distance between one obstacle and the next at normal speeds, so faster = more often. */
+/**
+ * Distance between one obstacle and the next at normal speeds. Up to speed ~220
+ * this stays fixed, so going faster means obstacles come more often.
+ */
 export const OBSTACLE_SPACING = 230;
 /**
  * At high speed, obstacles are spaced out so at least this many seconds pass
@@ -97,6 +100,13 @@ export const OBSTACLE_SPACING = 230;
  * lower gap, and the game would become impossible. Kicks in above speed ~220.
  */
 export const MIN_SECONDS_BETWEEN_OBSTACLES = 1.05;
+/**
+ * Obstacles are created off screen, a few obstacles before you reach them, and
+ * the game speeds up in the meantime. So their spacing is worked out for the
+ * speed you'll have this many points from now. Raise it if bigger point jumps
+ * (like golden beans) arrive.
+ */
+export const SPACING_LOOKAHEAD_POINTS = 8;
 /**
  * How far ahead of the character the first obstacle appears when a run starts.
  * At the starting speed this is about 4 seconds of warm-up flying.
