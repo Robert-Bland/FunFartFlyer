@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOB_HEIGHT, GROUND_Y, PLAYER_RADIUS, PLAYER_START_Y, RESTART_DELAY } from '../config';
+import { BOB_HEIGHT, GROUND_Y, HITBOX_SCALE, PLAYER_RADIUS, PLAYER_START_Y, RESTART_DELAY } from '../config';
 import { STEP_SECONDS } from './loop';
-import { createGame, pause, pressAction, step, type GameState } from './state';
+import { bobY, createGame, pause, pressAction, step, type GameState } from './state';
 
 /** Runs the game forward by roughly `seconds`. */
 function run(state: GameState, seconds: number): void {
@@ -46,7 +46,7 @@ describe('game flow', () => {
     run(state, 5);
     expect(state.phase).toBe('gameOver');
     // The character comes to rest on the grass.
-    expect(state.player.y).toBeCloseTo(GROUND_Y - PLAYER_RADIUS);
+    expect(state.player.y).toBeCloseTo(GROUND_Y - PLAYER_RADIUS * HITBOX_SCALE);
   });
 
   it('flapping too much hits the ceiling and ends the run', () => {
@@ -70,7 +70,9 @@ describe('game flow', () => {
     run(state, RESTART_DELAY);
     pressAction(state);
     expect(state.phase).toBe('ready');
-    expect(state.player.y).toBe(PLAYER_START_Y);
+    // Back in the bobbing spot, with no jump on the next step.
+    expect(Math.abs(state.player.y - PLAYER_START_Y)).toBeLessThanOrEqual(BOB_HEIGHT + 0.001);
+    expect(state.player.y).toBeCloseTo(bobY(state.time));
   });
 
   it('the world scrolls while playing and stops after a crash', () => {

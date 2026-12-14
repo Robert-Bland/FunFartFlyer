@@ -2,7 +2,6 @@ import {
   BOB_HEIGHT,
   BOB_SPEED,
   GROUND_Y,
-  PLAYER_RADIUS,
   PLAYER_START_Y,
   PLAYER_X,
   RESTART_DELAY,
@@ -100,8 +99,9 @@ export function pause(state: GameState): void {
 }
 
 function restart(state: GameState): void {
-  state.player.y = PLAYER_START_Y;
-  state.player.prevY = PLAYER_START_Y;
+  // Start exactly where the bobbing will put it, so there's no jump next frame.
+  state.player.y = bobY(state.time);
+  state.player.prevY = state.player.y;
   state.player.vy = 0;
   state.sinceFlap = Infinity;
   enterPhase(state, 'ready');
@@ -163,7 +163,9 @@ function checkCrash(state: GameState): void {
 }
 
 function fallToGround(player: Player, dt: number): void {
-  const restingY = GROUND_Y - PLAYER_RADIUS;
+  // Rest where a ground crash happens (hitbox touching the grass), so the
+  // character doesn't pop up on the frame it crashes.
+  const restingY = GROUND_Y - playerHitbox(PLAYER_X, 0).radius;
   if (player.y >= restingY) {
     player.y = restingY;
     player.vy = 0;

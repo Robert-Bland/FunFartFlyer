@@ -31,6 +31,9 @@ export function setupInput(
   });
 
   window.addEventListener('keydown', (event) => {
+    // Let typing in text boxes (like naming a face later) work normally.
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
     if (event.code === 'Space' || event.code === 'ArrowUp') {
       event.preventDefault(); // otherwise space scrolls the page
       if (!event.repeat) handlers.onActionKey();
@@ -46,6 +49,8 @@ export function setupInput(
   canvas.addEventListener('dblclick', block);
   // Pinch zoom on iOS Safari, which ignores user-scalable=no.
   document.addEventListener('gesturestart', block);
-  // Pull-to-refresh and page bouncing. Must be non-passive to be allowed to block.
-  document.addEventListener('touchmove', block, { passive: false });
+  // Pull-to-refresh and page bouncing that start on the game. Only on the canvas,
+  // so future scrollable menus (face list, scores) still scroll. Must be
+  // non-passive to be allowed to block.
+  canvas.addEventListener('touchmove', block, { passive: false });
 }
